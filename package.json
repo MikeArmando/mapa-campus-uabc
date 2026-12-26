@@ -1,0 +1,39 @@
+{
+  "name": "mapa-campus-uabc",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mapa 3D interactivo estilo diorama del Campus Sauzal (UABC, Ensenada) con presencia efímera en tiempo real.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:hub": "tsx watch server/hub.ts",
+    "dev:all": "concurrently -n vite,hub -c cyan,magenta \"vite\" \"tsx watch server/hub.ts\"",
+    "dev:demo": "concurrently -n vite,hub -c cyan,magenta \"vite\" \"tsx watch server/hub.ts --simulate\"",
+    "build": "npm run typecheck && vite build",
+    "lint": "oxlint",
+    "typecheck": "tsc && tsc -p tsconfig.server.json",
+    "preview": "vite preview",
+    "test": "tsx --test --test-timeout=30000 tests/*.test.ts && tsx --test tests/build/*.test.ts",
+    "test:e2e": "playwright test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@fontsource/fredoka": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
+    "hono": "^5.0.5",
+    "three": "0.164.0",
+    "ws": "^8.17.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/three": "0.164.0",
+    "@types/ws": "^8.5.10",
+    "concurrently": "^8.2.2",
+    "oxlint": "^1.99.0",
+    "prettier": "3.10.3",
+    "tsx": "^4.15.7",
+    "typescript": "^5.4.5",
+    "vite": "^5.2.11"
+  }
+}

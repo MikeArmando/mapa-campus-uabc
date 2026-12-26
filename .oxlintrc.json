@@ -1,0 +1,79 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "typescript/no-import-type-side-effects": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "warn",
+    "typescript/ban-ts-comment": "error",
+    "no-console": ["error", { "allow": ["error"] }]
+  },
+  "overrides": [
+    {
+      "files": ["src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(server|cloudflare)(/|$)",
+                "message": "The browser code does not import from server or cloudflare; shared code lives in src."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["server/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+cloudflare(/|$)",
+                "message": "The local hub does not import from cloudflare; shared code lives in src."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["cloudflare/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+server(/|$)",
+                "message": "The Worker does not import from server; shared code lives in src."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["server/hub.ts"],
+      "rules": {
+        "no-console": "off"
+      }
+    },
+    {
+      "files": ["tests/**", "e2e/**"],
+      "rules": {
+        "typescript/no-non-null-assertion": "off",
+        "typescript/no-explicit-any": "warn",
+        "typescript/no-this-alias": "warn",
+        "no-unsafe-optional-chaining": "warn"
+      }
+    }
+  ]
+}

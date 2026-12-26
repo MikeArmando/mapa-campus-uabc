@@ -1,0 +1,37 @@
+# The map and Presence share one Worker: Cloudflare serves the files of `dist/`,
+# and any other path runs cloudflare/worker.ts.
+name = "mapa"
+main = "cloudflare/worker.ts"
+compatibility_date = "2026-12-23"
+
+[assets]
+directory = "./dist"
+
+# Durable Object binding for the single-campus real-time presence aggregator.
+# Uses the WebSocket Hibernation API to minimize duration charges.
+[durable_objects]
+bindings = [
+  { name = "PRESENCE_HUB", class_name = "CampusPresenceHub" }
+]
+
+# Use `new_sqlite_classes` (supported on Cloudflare Workers Free & Paid plans).
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CampusPresenceHub"]
+
+# Workers Logs can store client IP addresses, and new Workers enable it by default.
+[observability]
+enabled = false
+
+[vars]
+SNAPSHOT_INTERVAL_MS = "3000"
+OIDC_ISSUER = "https://accounts.google.com"
+OIDC_AUTHORIZATION_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+OIDC_TOKEN_URL = "https://oauth2.googleapis.com/token"
+OIDC_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs"
+# Presence stays closed, and rejects every connection, until the secrets
+# GOOGLE_CLIENT_SECRET and SESSION_SECRET are set.
+# Client ID, public by design: the sign-in address shows it.
+OIDC_AUDIENCE = "805779473857-99o2fodc1mf3f7vrl0hunaem2eq07vho.apps.googleusercontent.com"
+# Exact origin of the site:
+SITE_ORIGIN = "https://mapa.campusuabc.workers.dev"

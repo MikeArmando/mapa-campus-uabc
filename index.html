@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Mapa Campus UABC</title>
+  </head>
+  <body>
+    <!-- Lienzo 3D WebGL a pantalla completa -->
+    <div
+      id="canvas-container"
+      aria-label="Mapa 3D interactivo de UABC Campus Sauzal"
+    ></div>
+
+    <!-- Capa de etiquetas flotantes proyectadas desde 3D -->
+    <div id="labels-container" aria-hidden="true"></div>
+
+    <!-- Tarjetas de las personas que están dentro de un edificio -->
+    <div id="building-people-root"></div>
+
+    <!-- Viñeta suave estilo papel de cuento -->
+    <div id="storybook-vignette"></div>
+
+    <!-- Barra superior izquierda y panel colapsable -->
+    <aside class="ui-sidebar" aria-label="Controles del mapa">
+      <header id="map-header" class="glass-panel header-card">
+        <div class="header-title-wrap">
+          <div class="header-title-row">
+            <span class="status-dot pulse-dot" aria-hidden="true"></span>
+            <h1 class="brand-font header-title">Mapa Campus UABC</h1>
+          </div>
+          <div class="header-stats">
+            <span id="stat-buildings">0 edificios</span>
+            <span id="stat-people-slot" class="hidden">
+              <span aria-hidden="true">•</span>
+              <span id="stat-people"></span>
+            </span>
+          </div>
+        </div>
+
+        <button
+          id="btn-toggle-drawer"
+          type="button"
+          class="icon-btn"
+          title="Mostrar u ocultar panel"
+          aria-expanded="true"
+          aria-controls="control-drawer"
+        >
+          <svg
+            id="icon-drawer-chevron"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.6"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M19 9l-7 7-7-7"
+            />
+          </svg>
+        </button>
+      </header>
+
+      <!-- Estado de la ubicación compartida mientras el panel de Presencia no se ve -->
+      <div
+        id="presence-banner-root"
+        class="presence-banner-slot"
+        aria-live="polite"
+      ></div>
+
+      <div id="control-drawer" class="glass-panel control-drawer custom-scroll">
+        <!-- Pestañas del panel lateral -->
+        <div
+          class="drawer-tabs hidden"
+          data-presence-ui
+          role="tablist"
+          aria-label="Secciones del panel"
+        >
+          <button
+            id="tab-explore"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            class="chip-btn active tab-btn"
+          >
+            🏫 Explorar
+          </button>
+          <button
+            id="tab-presence"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="chip-btn tab-btn"
+          >
+            📍 Presencia
+          </button>
+        </div>
+
+        <div id="panel-explore-view" role="tabpanel">
+          <div id="search-panel-root"></div>
+        </div>
+
+        <div id="panel-presence-view" role="tabpanel" class="hidden">
+          <div id="presence-panel-root"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Insignia superior derecha (coordenadas / vista) -->
+    <div class="top-right-badge">
+      <div id="coords-badge" class="glass-panel coords-pill">
+        Ensenada, B.C. · Haz clic en un edificio para ver detalles
+      </div>
+    </div>
+
+    <!-- En móvil, estos elementos se apilan para que ninguno tape a otro -->
+    <div class="bottom-stack">
+      <!-- Guía hacia un edificio y tarjeta del edificio o de la persona seleccionada -->
+      <div id="building-card-slot" class="building-card-slot">
+        <div id="navigation-root"></div>
+        <div id="building-card-root" aria-live="polite"></div>
+        <div id="person-card-root" aria-live="polite"></div>
+      </div>
+
+      <!-- Barra inferior de ajustes visuales y cámara -->
+      <div id="settings-toolbar-root" class="bottom-toolbar-slot"></div>
+
+      <!-- Atribución de OpenStreetMap y aviso de privacidad -->
+      <footer class="osm-attribution glass-panel">
+        Datos base ©
+        <a
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noopener noreferrer"
+          >OpenStreetMap</a
+        >
+        contributors ·
+        <a href="/privacidad.html" target="_blank" rel="noopener"
+          >Aviso de privacidad</a
+        >
+      </footer>
+    </div>
+
+    <!-- Raíz de modales (avisos de privacidad y de navegación) -->
+    <div id="modal-root"></div>
+
+    <!-- Notificaciones toast -->
+    <div
+      id="toast-box"
+      class="hidden glass-panel toast-box fade-in-up"
+      role="status"
+      aria-live="polite"
+    ></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
