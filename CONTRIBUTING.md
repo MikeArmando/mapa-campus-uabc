@@ -215,7 +215,7 @@ Este flujo requiere el repositorio en GitHub, con la [configuración de `main`](
    git branch -D <branch>
    ```
 
-9. **Si el cambio debe llegar al sitio público, lanza una versión** con los pasos de [Versiones](#versiones). La fusión no publica el sitio.
+9. **Si ya corresponde lanzar una versión**, sigue los pasos de [Versiones](#versiones). La fusión no publica el sitio.
 
 ---
 
@@ -261,6 +261,10 @@ La primera vez que uses `npm run test:e2e`, instala el navegador con `npx playwr
 
 Las versiones siguen el [versionado semántico](https://semver.org/lang/es/) (`mayor.menor.parche`). El registro oficial es el tag de Git, como `v1.0.0`, y el campo `version` de `package.json` coincide con el último. Los cambios se describen en el Release de GitHub, no en un `CHANGELOG.md`.
 
+El número de versión cambia solo al lanzar una versión, no con cada cambio que se fusiona en `main`.
+
+Cambiar la versión implica lanzarla. Ambas cosas se hacen cuando los cambios acumulados son suficientes para un lanzamiento público. Si se corrigió un error crítico, se hacen pronto, sin esperar más cambios.
+
 La primera versión es la v1.0.0. Después, el número depende del cambio más importante desde la versión anterior:
 
 | Cambio                                       | Número que sube | Ejemplo           |
@@ -269,7 +273,7 @@ La primera versión es la v1.0.0. Después, el número depende del cambio más i
 | `feat`                                       | Menor           | `1.0.0` → `1.1.0` |
 | `fix` o `perf`                               | Parche          | `1.0.0` → `1.0.1` |
 
-Los demás tipos no requieren una versión nueva.
+Si solo hay cambios de los demás tipos, no hace falta lanzar una versión.
 
 ### Lanzar una versión
 
