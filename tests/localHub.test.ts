@@ -168,6 +168,7 @@ describe('local presence hub', { concurrency: 4 }, () => {
     const viewer = await connect(host, 'viewer@uabc.edu.mx');
     const previous = await connect(host, 'ana@uabc.edu.mx');
     previous.socket.pause(); // Does not read that the hub closed it
+    t.after(() => previous.socket.terminate());
     await connect(host, 'ana@uabc.edu.mx');
     previous.share();
     viewer.share({ lat: 31.8643, lng: -116.66721 });
@@ -179,6 +180,7 @@ describe('local presence hub', { concurrency: 4 }, () => {
     const viewer = await connect(host, 'viewer@uabc.edu.mx');
     const previous = await connect(host, 'ana@uabc.edu.mx');
     previous.socket.pause(); // Does not read that the hub closed it
+    t.after(() => previous.socket.terminate());
     const ana = await connect(host, 'ana@uabc.edu.mx');
     ana.share();
     await viewer.snapshotWhere((s) => s.n === 1);
