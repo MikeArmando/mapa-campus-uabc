@@ -6,10 +6,9 @@ permissions:
   contents: read
 
 jobs:
-  # The ruleset of `main` requires this job by name (docs/platform-settings.md)
-  checks:
+  code:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -22,5 +21,32 @@ jobs:
       - run: npm test
       # Test mode does not require the privacy notice data, which is not in the repository
       - run: npm run build -- --mode test
+
+  # Without a GPU, the runners draw the 3D map slowly, so several share the tests
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --reporter=list --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+  # The ruleset of `main` requires this job by name (docs/platform-settings.md).
+  # It always runs, because GitHub accepts a skipped job as passed.
+  checks:
+    if: always()
+    needs: [code, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - if: needs.code.result != 'success' || needs.browser.result != 'success'
+        run: exit 1

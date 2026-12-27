@@ -26,6 +26,8 @@ const env = {
 
 export default defineConfig({
   testDir: 'e2e',
+  // Lets CI split the tests evenly, and not by file
+  fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   // Drawing the 3D map can be slow, more so for several browsers at once
   workers: 1,
