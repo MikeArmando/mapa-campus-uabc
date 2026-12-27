@@ -5,7 +5,7 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test';
-import { startSharing } from './sharing';
+import { drawRarely, startSharing } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
 const PLAZA = { latitude: 31.8643, longitude: -116.6675, accuracy: 8 };
@@ -23,13 +23,15 @@ test.afterEach(async ({ browser }) => {
 async function share(
   browser: Browser,
   email: string,
-  geolocation: typeof LIBRARY
+  geolocation: typeof LIBRARY,
+  prepare?: (page: Page) => Promise<void>
 ): Promise<Page> {
   const context = await browser.newContext({
     permissions: ['geolocation'],
     geolocation,
   });
   const page = await context.newPage();
+  await prepare?.(page);
   await page.goto('/');
   await startSharing(page, email);
   return page;
@@ -44,7 +46,7 @@ async function tapFigureBelow(label: Locator): Promise<void> {
 test('a person reads and reports the note of another figure', async ({
   browser,
 }) => {
-  const author = await share(browser, 'ana@uabc.edu.mx', LIBRARY);
+  const author = await share(browser, 'ana@uabc.edu.mx', LIBRARY, drawRarely);
   const noteInput = author.getByLabel('Tu nota');
 
   await noteInput.fill('entra a https://example.com');
@@ -87,7 +89,7 @@ test('a person reads and reports the note of another figure', async ({
 test('an open note closes when its author stops sharing', async ({
   browser,
 }) => {
-  const author = await share(browser, 'ana@uabc.edu.mx', PLAZA);
+  const author = await share(browser, 'ana@uabc.edu.mx', PLAZA, drawRarely);
   await author.getByLabel('Tu nota').fill('Hola');
   await author.getByRole('button', { name: 'Publicar nota' }).click();
 
@@ -108,7 +110,7 @@ test('an open note closes when its author stops sharing', async ({
 test('a person without a note has a profile with only their name', async ({
   browser,
 }) => {
-  const author = await share(browser, 'ana@uabc.edu.mx', LIBRARY);
+  const author = await share(browser, 'ana@uabc.edu.mx', LIBRARY, drawRarely);
   await author.getByRole('checkbox', { name: /Mostrar mi nombre/ }).click();
 
   const reader = await share(browser, 'reader@uabc.edu.mx', SOUTH);
@@ -122,8 +124,8 @@ test('a person without a note has a profile with only their name', async ({
 test('the people in one building share a card that leads to every note', async ({
   browser,
 }) => {
-  const ana = await share(browser, 'ana@uabc.edu.mx', LIBRARY);
-  const eva = await share(browser, '<b>eva<@uabc.edu.mx', LIBRARY);
+  const ana = await share(browser, 'ana@uabc.edu.mx', LIBRARY, drawRarely);
+  const eva = await share(browser, '<b>eva<@uabc.edu.mx', LIBRARY, drawRarely);
   for (const [page, note] of [
     [ana, 'Nota de Ana'],
     [eva, 'Nota de Eva'],

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openPresence, signIn, startSharing } from './sharing';
+import { drawRarely, openPresence, signIn, startSharing } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
 const PLAZA = { latitude: 31.8643, longitude: -116.6675, accuracy: 8 };
@@ -17,6 +17,7 @@ test.beforeEach(async ({ browser, request }) => {
     geolocation: LIBRARY,
   });
   author = await context.newPage();
+  await drawRarely(author);
   await author.goto('/');
   await startSharing(author);
   await author.getByRole('checkbox', { name: /Mostrar mi nombre/ }).click();
