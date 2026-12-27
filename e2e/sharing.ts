@@ -4,6 +4,17 @@ export async function openPresence(page: Page): Promise<void> {
   await page.getByRole('tab', { name: 'Presencia' }).click();
 }
 
+/**
+ * Draws the map once a second, for a person whose map is not under test. Without
+ * a GPU, several maps at full speed leave no time for the one under test.
+ */
+export async function drawRarely(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = (draw) =>
+      window.setTimeout(() => draw(performance.now()), 1000);
+  });
+}
+
 /** Signs in through the account page of the fake Google and returns to the map. */
 export async function signIn(
   page: Page,
