@@ -31,8 +31,9 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   // Drawing the 3D map can be slow, more so for several browsers at once
   workers: 1,
-  timeout: 60_000,
-  expect: { timeout: 15_000 },
+  // Without a GPU, the CI runners take longer to respond
+  timeout: process.env.CI ? 180_000 : 60_000,
+  expect: { timeout: process.env.CI ? 60_000 : 15_000 },
   use: {
     ...devices['Desktop Chrome'],
     // The default headless shell has no GPU or back/forward cache
