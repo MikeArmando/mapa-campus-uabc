@@ -1,0 +1,145 @@
+import { expect, test, type Page } from '@playwright/test';
+import { drawRarely, openPresence, signIn, startSharing } from './sharing';
+
+const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
+const NOTE = 'Estoy en la biblioteca';
+
+test.use({ permissions: ['geolocation'], geolocation: LIBRARY });
+
+test.beforeEach(async ({ page, request }) => {
+  test.slow();
+  await request.post('/api/dev/simulate', { data: { count: 0 } });
+  await drawRarely(page);
+  await page.goto('/');
+  await startSharing(page);
+});
+
+const stop = (page: Page) => page.getByRole('button', { name: 'Detener' });
+const showName = (page: Page) =>
+  page.getByRole('checkbox', { name: /Mostrar mi nombre/ });
+const note = (page: Page) => page.getByLabel('Tu nota');
+
+async function publishNote(page: Page): Promise<void> {
+  await note(page).fill(NOTE);
+  await page.getByRole('button', { name: 'Publicar nota' }).click();
+}
+
+/** Waits for the moment when sharing would go on. */
+async function reloadConnected(page: Page): Promise<void> {
+  await page.reload();
+  await expect(page.locator('#stat-buildings')).not.toHaveText('0 edificios');
+  await expect(page.locator('#stat-people')).toBeVisible();
+  await openPresence(page);
+}
+
+test('sharing goes on after reloads with the same name choice and note', async ({
+  page,
+  browser,
+}) => {
+  await publishNote(page);
+  await showName(page).check();
+
+  const context = await browser.newContext();
+  const reader = await context.newPage();
+  await reader.goto('/');
+  await signIn(reader, 'reader@uabc.edu.mx');
+  const figure = reader.getByRole('button', { name: 'Leer nota de ana' });
+  await expect(figure).toBeVisible();
+
+  await test.step('the second reload comes before the first one finishes', async () => {
+    const mapData = '**/data/campus.geojson';
+    await page.route(mapData, () => {});
+    const requested = page.waitForRequest(mapData);
+    await page.reload();
+    await requested;
+    await expect(figure).toBeHidden();
+    await page.unroute(mapData);
+    await page.reload();
+  });
+  await expect(page.locator('#toast-box')).toContainText('Sigues compartiendo');
+  await expect(stop(page)).toBeVisible();
+
+  await figure.click();
+  await expect(reader.locator('#person-card-root article')).toContainText(NOTE);
+  await openPresence(page);
+  await expect(showName(page)).toBeChecked();
+  await expect(note(page)).toHaveValue(NOTE);
+  await context.close();
+});
+
+test('a person who stopped before the reload stays stopped', async ({
+  page,
+}) => {
+  await publishNote(page);
+  await showName(page).check();
+  await stop(page).click();
+
+  await reloadConnected(page);
+  await expect(stop(page)).toBeHidden();
+  await expect(showName(page)).not.toBeChecked();
+  await page.getByRole('button', { name: 'Compartir ubicación' }).click();
+  await page.getByRole('checkbox', { name: /acepto compartir/ }).check();
+  await page.getByRole('button', { name: 'Aceptar y compartir' }).click();
+  await expect(note(page)).toHaveValue('');
+});
+
+test('another account does not go on sharing after a reload', async ({
+  page,
+  context,
+}) => {
+  await publishNote(page);
+  await context.clearCookies();
+  const other = await context.newPage();
+  await drawRarely(other);
+  await other.goto('/');
+  await signIn(other, 'eva@uabc.edu.mx');
+  await expect(other.locator('#presence-panel-root')).toContainText(
+    'Sesión de eva'
+  );
+  await other.close();
+
+  await reloadConnected(page);
+  await expect(page.locator('#presence-panel-root')).toContainText(
+    'Sesión de eva'
+  );
+  await expect(stop(page)).toBeHidden();
+  await page.getByRole('button', { name: 'Compartir ubicación' }).click();
+  await expect(
+    page.getByRole('checkbox', { name: /acepto compartir/ })
+  ).not.toBeChecked();
+});
+
+test('a note deleted by reports does not come back after a reload', async ({
+  page,
+}) => {
+  let deleteNote = (): void => {};
+  await page.routeWebSocket('**/ws', (socket) => {
+    socket.connectToServer();
+    deleteNote = () => socket.send(JSON.stringify({ t: 'note-removed' }));
+  });
+  await page.reload();
+  await expect(stop(page)).toBeVisible();
+  await openPresence(page);
+  await publishNote(page);
+  deleteNote();
+  await expect(note(page)).toHaveValue('');
+
+  await page.reload();
+  await expect(stop(page)).toBeVisible();
+  await openPresence(page);
+  await expect(note(page)).toHaveValue('');
+});
+
+test('the browser keeps neither the location nor the name while sharing', async ({
+  page,
+}) => {
+  await publishNote(page);
+  await showName(page).check();
+  // Another page of the site shows what the map saved when it closed
+  await page.goto('/privacidad.html');
+  const stored = await page.evaluate(() =>
+    JSON.stringify([{ ...localStorage }, { ...sessionStorage }])
+  );
+  expect(stored).toContain(NOTE);
+  expect(stored).not.toMatch(/31\.86|116\.66|ana/);
+});

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { saveForReload, takeAfterReload } from '../src/services/reloadState';
 
+const STATE = { isLocating: true, sharing: null };
+
 let stored: Map<string, string>;
 
 function setGlobal(name: string, value: unknown): void {
@@ -23,21 +25,21 @@ beforeEach(() => {
 });
 
 test('a reload keeps the own location on', () => {
-  saveForReload({ isLocating: true });
+  saveForReload(STATE);
   openPage('reload');
-  assert.deepEqual(takeAfterReload(), { isLocating: true });
+  assert.deepEqual(takeAfterReload(), STATE);
 });
 
 for (const type of ['navigate', 'back_forward'] as const) {
   test(`a page opened by "${type}" does not turn anything on`, () => {
-    saveForReload({ isLocating: true });
+    saveForReload(STATE);
     openPage(type);
     assert.equal(takeAfterReload(), null);
   });
 }
 
 test('a later reload does not use what an earlier page saved', () => {
-  saveForReload({ isLocating: true });
+  saveForReload(STATE);
   openPage('navigate');
   takeAfterReload();
   openPage('reload');
@@ -50,6 +52,6 @@ test('a browser that blocks the storage opens the map with everything off', () =
   };
   setGlobal('sessionStorage', { getItem: block, setItem: block });
   openPage('reload');
-  assert.doesNotThrow(() => saveForReload({ isLocating: true }));
+  assert.doesNotThrow(() => saveForReload(STATE));
   assert.equal(takeAfterReload(), null);
 });

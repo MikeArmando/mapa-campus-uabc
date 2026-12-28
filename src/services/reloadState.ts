@@ -1,8 +1,17 @@
 const STORAGE_KEY = 'reload-state';
 
+export interface SharingState {
+  /** Identifies the session, so that another account does not go on sharing. */
+  sessionExpiresAt: number;
+  showName: boolean;
+  note: string;
+}
+
 /** What was on when the page closed. It never holds a location. */
 export interface ReloadState {
   isLocating: boolean;
+  /** Null unless the person was sharing in Presence. */
+  sharing: SharingState | null;
 }
 
 export function saveForReload(state: ReloadState): void {

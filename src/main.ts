@@ -18,7 +18,11 @@ import { INSTITUTIONAL_ACCOUNT_REQUIRED } from './services/institutionalAccount'
 import { OwnLocation } from './services/ownLocation';
 import { PresenceClient } from './services/presenceClient';
 import { PRESENCE_ENABLED } from './services/presenceConfig';
-import { saveForReload, takeAfterReload } from './services/reloadState';
+import {
+  saveForReload,
+  takeAfterReload,
+  type SharingState,
+} from './services/reloadState';
 import type {
   BuildingProperties,
   CampusGeoJSON,
@@ -183,6 +187,9 @@ function setupGuidance({
 
 interface PresenceHandle {
   reportNote: (id: string) => void;
+  /** Null unless the person is sharing, or is about to share again. */
+  getSharing: () => SharingState | null;
+  resumeSharing: (saved: SharingState) => void;
   dispose: () => void;
 }
 
@@ -205,6 +212,7 @@ function setupPresence(
   }
 
   let presenceControls!: PresenceControls;
+  let pendingSharing: SharingState | null = null;
 
   /** Without a connection the count is unknown (`null`), so it is hidden. */
   const showPeopleCount = (count: number | null): void => {
@@ -230,6 +238,16 @@ function setupPresence(
     if (!getSession()) expireSession();
   };
 
+  /** Without a connection the first position would be lost, so it waits. */
+  const resumePendingSharing = (): void => {
+    if (!pendingSharing || presenceClient.getStatus() !== 'connected') return;
+    const saved = pendingSharing;
+    pendingSharing = null;
+    if (getSession()?.expiresAt !== saved.sessionExpiresAt) return;
+    presenceControls.resumeSharing(saved);
+    showToast('Sigues compartiendo tu ubicación en Presencia.');
+  };
+
   const presenceClient = new PresenceClient({
     onSnapshot: (snapshot) => {
       scene.updatePresenceSnapshot(snapshot);
@@ -243,6 +261,7 @@ function setupPresence(
       // The hub sends nothing on connecting while nobody shares
       showPeopleCount(isConnected ? 0 : null);
       if (status === 'error') void checkSession();
+      resumePendingSharing();
     },
     onSessionExpired: expireSession,
     onNoteRemoved: () => {
@@ -263,6 +282,7 @@ function setupPresence(
     bannerRoot,
     signInError,
     onStartSharing: () => {
+      pendingSharing = null;
       if (!getSession()) {
         expireSession();
         return;
@@ -305,6 +325,11 @@ function setupPresence(
           ? 'Nota reportada. Ya no la verás.'
           : 'Sin conexión: no se pudo reportar la nota.'
       );
+    },
+    getSharing: () => pendingSharing ?? presenceControls.getSharing(),
+    resumeSharing: (saved) => {
+      pendingSharing = saved;
+      resumePendingSharing();
     },
     dispose: () => {
       presenceClient.dispose();
@@ -516,7 +541,12 @@ async function bootstrap(): Promise<void> {
   window.addEventListener('pagehide', (event) => {
     if (event.persisted) return;
     // A second reload can come before the first one finishes
-    saveForReload(pendingReload ?? { isLocating: guidance.isLocating() });
+    saveForReload(
+      pendingReload ?? {
+        isLocating: guidance.isLocating(),
+        sharing: presence?.getSharing() ?? null,
+      }
+    );
     presence?.dispose();
     guidance.dispose();
     scene.dispose();
@@ -554,6 +584,7 @@ async function bootstrap(): Promise<void> {
 
   // With the map loaded, the figure appears on the right building
   if (pendingReload?.isLocating) guidance.resumeOwnLocation();
+  if (pendingReload?.sharing) presence?.resumeSharing(pendingReload.sharing);
   pendingReload = null;
 }
 
