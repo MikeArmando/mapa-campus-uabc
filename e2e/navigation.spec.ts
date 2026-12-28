@@ -310,11 +310,10 @@ test('the navigation does not appear in another tab', async ({
   await notice(page).getByRole('button', { name: 'Aceptar' }).click();
   await expect(guide(page)).toContainText('Hacia E45');
 
-  const otherTab = await context.newPage();
-  await otherTab.goto('/');
   // The map saves the navigation when it closes
   await page.goto('/privacidad.html');
-  await otherTab.reload();
+  const otherTab = await context.newPage();
+  await otherTab.goto('/');
   await expect(otherTab.locator('#stat-buildings')).not.toHaveText(
     '0 edificios'
   );
