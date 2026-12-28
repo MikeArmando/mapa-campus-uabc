@@ -18,6 +18,11 @@ import { INSTITUTIONAL_ACCOUNT_REQUIRED } from './services/institutionalAccount'
 import { OwnLocation } from './services/ownLocation';
 import { PresenceClient } from './services/presenceClient';
 import { PRESENCE_ENABLED } from './services/presenceConfig';
+import {
+  saveForReload,
+  takeAfterReload,
+  type SharingState,
+} from './services/reloadState';
 import type {
   BuildingProperties,
   CampusGeoJSON,
@@ -159,6 +164,8 @@ function setupGuidance({
       showToast('Buscando tu ubicación…');
       locate();
     },
+    /** Leaves the view where it is, because the person did not ask to move it. */
+    resumeOwnLocation: () => ownLocation.start(),
     navigateTo(building: BuildingProperties): void {
       openNavigationNotice(modalRoot, {
         isSharing: isSharing(),
@@ -180,6 +187,8 @@ function setupGuidance({
 
 interface PresenceHandle {
   reportNote: (id: string) => void;
+  /** Null unless the person is sharing, or is about to share again. */
+  getSharing: () => SharingState | null;
   dispose: () => void;
 }
 
@@ -189,6 +198,7 @@ function setupPresence(
   showToast: (message: string) => void,
   isLocating: () => boolean,
   onSharingChange: (sharing: boolean) => void,
+  savedSharing: SharingState | null,
   signInError?: string
 ): PresenceHandle {
   const presenceRoot = requireElement<HTMLDivElement>('presence-panel-root');
@@ -202,6 +212,8 @@ function setupPresence(
   }
 
   let presenceControls!: PresenceControls;
+  /** Waits until the server says whose session it is. */
+  let pendingSharing = savedSharing;
 
   /** Without a connection the count is unknown (`null`), so it is hidden. */
   const showPeopleCount = (count: number | null): void => {
@@ -252,6 +264,8 @@ function setupPresence(
     },
     onFeedback: (feedback) => {
       presenceControls.setFeedback(feedback);
+      // The panel that explains it can be closed
+      if (feedback.kind === 'permission_denied') showToast(feedback.message);
     },
   });
 
@@ -282,11 +296,16 @@ function setupPresence(
   });
 
   onAuthChange((session) => {
-    if (session) {
-      presenceClient.connect();
-    } else {
+    if (!session) {
       presenceClient.disconnect();
+      return;
     }
+    presenceClient.connect();
+    const saved = pendingSharing;
+    pendingSharing = null;
+    if (saved?.sessionExpiresAt !== session.expiresAt) return;
+    showToast('Sigues compartiendo tu ubicación en Presencia.');
+    presenceControls.resumeSharing(saved);
   });
 
   loadSession().catch((err: unknown) => {
@@ -303,6 +322,7 @@ function setupPresence(
           : 'Sin conexión: no se pudo reportar la nota.'
       );
     },
+    getSharing: () => pendingSharing ?? presenceControls.getSharing(),
     dispose: () => {
       presenceClient.dispose();
       presenceControls.dispose();
@@ -492,6 +512,9 @@ async function bootstrap(): Promise<void> {
     onToggleOwnLocation: guidance.toggleOwnLocation,
   });
 
+  const beforeReload = takeAfterReload();
+  if (beforeReload?.isLocating) guidance.resumeOwnLocation();
+
   const signInResult = takeSignInResult();
   if (PRESENCE_ENABLED) {
     presence = setupPresence(
@@ -502,10 +525,23 @@ async function bootstrap(): Promise<void> {
       (sharing) => {
         isSharing = sharing;
       },
+      beforeReload?.sharing ?? null,
       signInResult ? SIGN_IN_ERRORS[signInResult] : undefined
     );
     if (signInResult) setActiveTab('presence');
   }
+
+  // A persisted page comes back with the Back button, so it stays intact
+  window.addEventListener('pagehide', (event) => {
+    if (event.persisted) return;
+    saveForReload({
+      isLocating: guidance.isLocating(),
+      sharing: presence?.getSharing() ?? null,
+    });
+    presence?.dispose();
+    guidance.dispose();
+    scene.dispose();
+  });
 
   // Cargar los datos del mapa
   try {
@@ -536,14 +572,6 @@ async function bootstrap(): Promise<void> {
     console.error('Error al cargar campus.geojson:', err);
     showToast('No se pudieron cargar los datos de /data/campus.geojson.');
   }
-
-  // A persisted page comes back with the Back button, so it stays intact
-  window.addEventListener('pagehide', (event) => {
-    if (event.persisted) return;
-    presence?.dispose();
-    guidance.dispose();
-    scene.dispose();
-  });
 }
 
 void bootstrap();

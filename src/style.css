@@ -1517,6 +1517,11 @@ body.night-ui .note-text {
 
 /* Responsivo para móvil */
 @media (max-width: 768px) {
+  /* Leaves the button to stop sharing uncovered */
+  body:has(.sharing-pill) .toast-box {
+    top: 128px;
+  }
+
   .top-right-badge {
     display: none;
   }

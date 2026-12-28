@@ -5,6 +5,7 @@ import type {
   PresenceFeedback,
   PresenceFeedbackKind,
 } from '../services/presenceClient';
+import type { SharingState } from '../services/reloadState';
 import type { AuthSession } from '../types/campus';
 import { openConsentModal } from './consentModal';
 import { el } from './dom';
@@ -149,6 +150,27 @@ export class PresenceControls {
       this.resetNote();
     }
     this.renderAll();
+  }
+
+  /** Null unless the person is sharing. */
+  public getSharing(): SharingState | null {
+    if (!this.isSharing || !this.session) return null;
+    return {
+      sessionExpiresAt: this.session.expiresAt,
+      showName: this.showName,
+      note: this.note,
+    };
+  }
+
+  /** Goes on with what the person had accepted before reloading the page. */
+  public resumeSharing({ showName, note }: SharingState): void {
+    this.consentAccepted = true;
+    this.showName = showName;
+    this.options.onShowNameChange(showName);
+    this.note = note;
+    this.noteInput.value = note;
+    this.options.onNoteChange(note);
+    this.options.onStartSharing();
   }
 
   public clearNote(): void {

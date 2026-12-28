@@ -53,7 +53,7 @@ export function openConsentModal(
     el(
       'p',
       { className: 'building-desc' },
-      'Te podrá ver en el mapa cualquier persona que entre con una cuenta de la UABC, incluido el personal. Puedes dejar de compartir cuando quieras.'
+      'Te podrá ver en el mapa cualquier persona que entre con una cuenta de la UABC, incluido el personal. Si recargas la página, sigues compartiendo, con tu nota y tu nombre si lo mostrabas. Puedes dejar de compartir cuando quieras.'
     ),
     el(
       'label',

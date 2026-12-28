@@ -416,6 +416,8 @@ export class CampusScene {
         buildingId: building?.id ?? null,
       };
     });
+    // The people who were placed before now stand on the buildings
+    this.renderPeople();
 
     const entries = [...this.buildingMap.values()];
     this.hoverTargets = entries.map((entry) => entry.group);

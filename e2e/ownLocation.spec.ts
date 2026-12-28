@@ -51,6 +51,30 @@ test('a visitor without a session sees their own figure in the center', async ({
   await expect(ownFigure(page)).toBeHidden();
 });
 
+test('a reload keeps the own location on until the person turns it off', async ({
+  page,
+}) => {
+  await openMap(page);
+  const building = page.locator('#labels-container').getByText('E25 (IIO)');
+  const initialView = (await building.boundingBox())!;
+  await locateButton(page).click();
+  await expectCentered(page);
+
+  await page.reload();
+  await expect(ownFigure(page)).toBeVisible();
+  const view = (await building.boundingBox())!;
+  expect(Math.abs(view.x - initialView.x)).toBeLessThan(5);
+  expect(Math.abs(view.y - initialView.y)).toBeLessThan(5);
+  await expect(locateButton(page)).toHaveAttribute('aria-pressed', 'true');
+
+  await locateButton(page).click();
+  await expect(ownFigure(page)).toBeHidden();
+  await page.reload();
+  await expect(page.locator('#stat-buildings')).not.toHaveText('0 edificios');
+  await expect(locateButton(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect(ownFigure(page)).toBeHidden();
+});
+
 test('a person inside a surrounding building appears on it', async ({
   page,
   context,
@@ -103,6 +127,8 @@ test('the own location does not leave the device', async ({ page }) => {
   await locateButton(page).click();
   await expect(ownFigure(page)).toBeVisible();
   await page.waitForTimeout(6000);
+  // Another page of the site shows what the map saved when it closed
+  await page.goto('/privacidad.html');
 
   expect(sent.length).toBeGreaterThan(0);
   expect(sent.filter((data) => /31\.86|116\.66/.test(data))).toEqual([]);
@@ -113,6 +139,7 @@ test('the own location does not leave the device', async ({ page }) => {
       document.cookie,
     ])
   );
+  expect(stored).toContain('reload-state');
   expect(stored).not.toMatch(/31\.86|116\.66/);
 });
 

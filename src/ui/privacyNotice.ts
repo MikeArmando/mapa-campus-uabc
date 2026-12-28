@@ -8,10 +8,10 @@ const { VITE_PRIVACY_NAME, VITE_PRIVACY_ADDRESS, VITE_PRIVACY_EMAIL } =
 
 const SIMPLIFIED_NOTICE = [
   `${VITE_PRIVACY_NAME}, con domicilio en ${VITE_PRIVACY_ADDRESS}, es responsable de Mapa Campus UABC, un proyecto independiente que la UABC no opera.`,
-  'Al usar el mapa se tratan tu dirección IP y datos técnicos de tu navegador, para entregarte el sitio y protegerlo contra abusos. “¿Dónde estoy?” y la navegación usan tu ubicación solo en tu dispositivo.',
+  'Al usar el mapa se tratan tu dirección IP y datos técnicos de tu navegador, para entregarte el sitio y protegerlo contra abusos. “¿Dónde estoy?” y la navegación usan tu ubicación solo en tu dispositivo. Si recargas la página, “¿Dónde estoy?” sigue encendida, porque tu navegador lo recuerda en esa pestaña.',
   'Si usas Presencia, que es opcional, también se tratan los datos de tu cuenta institucional de Google, tu ubicación exacta, las notas que escribas y los reportes que hagas. Sirven para comprobar que tu cuenta es de la UABC, mostrarte en el mapa, moderar las notas y evitar abusos. Tratamos tu ubicación como dato sensible.',
   `Compartir tu ubicación, mostrar tu nombre y escribir una nota requieren tu consentimiento. Las demás finalidades son necesarias para el servicio. No usamos tus datos para publicidad. Para limitar su uso o divulgación, escribe a ${VITE_PRIVACY_EMAIL}.`,
-  'Si compartes, te ve cualquier persona que entre con una cuenta de la UABC, incluido el personal. Puedes dejar de compartir en cualquier momento con el botón “Detener”.',
+  'Si compartes, te ve cualquier persona que entre con una cuenta de la UABC, incluido el personal. Recargar la página no detiene el compartir: tu navegador guarda en esa pestaña tu nota, la opción de mostrar tu nombre y la hora en que caduca tu sesión. Puedes dejar de compartir en cualquier momento con el botón “Detener”.',
 ];
 
 /** Opens in another tab, so that the person keeps their place in the map. */
