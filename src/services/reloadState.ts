@@ -10,6 +10,8 @@ export interface SharingState {
 /** What was on when the page closed. It never holds a location. */
 export interface ReloadState {
   isLocating: boolean;
+  /** Building of the navigation, or null without one. */
+  destinationId: string | null;
   /** Null unless the person was sharing in Presence. */
   sharing: SharingState | null;
 }
