@@ -229,7 +229,7 @@ test.describe('on a desktop', () => {
   });
 });
 
-test('the navigation goes on after reloads, without moving the view', async ({
+test('the navigation goes on after reloads, without centering the view on them', async ({
   page,
 }) => {
   test.slow();

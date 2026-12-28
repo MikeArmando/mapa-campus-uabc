@@ -172,7 +172,7 @@ function setupGuidance({
       locate();
     },
     /**
-     * Leaves the view where it is, because the person did not ask to move it.
+     * Does not center the view, because the person did not ask for it.
      * The destination appears with `restoreDestination`.
      */
     resume(savedDestinationId: string | null): void {
