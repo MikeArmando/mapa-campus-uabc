@@ -51,6 +51,7 @@ El mapa muestra los edificios del campus y ayuda a llegar a ellos. Es público y
 | M-18 | El mapa explica por qué no puede mostrar la ubicación propia.                                     | Aparece un mensaje distinto si falta el permiso, si la señal es débil y si la persona está fuera del mapa.                                                                                                                       |
 | M-19 | En un teléfono, el panel de la navegación se pliega para descubrir el mapa.                       | Con el teléfono en vertical o acostado, tocar el mapa deja una barra con el nombre del destino. Mover o acercar la vista no pliega el panel. Tocar la barra lo abre. En escritorio, el panel siempre está abierto.               |
 | M-20 | El panel de la navegación muestra los servicios del edificio destino.                             | Si se conocen los servicios, muestra los mismos que la ficha. Si no se conocen, muestra la facultad o el instituto. Si no hay datos, o solo repiten el nombre del edificio, el panel no muestra nada en su lugar.                |
+| M-21 | La ubicación propia sigue encendida al recargar la página.                                        | Con la ubicación propia encendida, al recargar la figura vuelve sin tocar el botón y la vista no se centra en ella. Si la persona la apagó antes, sigue apagada. Al recargar durante la navegación, el destino no vuelve.        |
 
 ### Presencia
 

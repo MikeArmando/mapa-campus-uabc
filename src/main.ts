@@ -18,6 +18,7 @@ import { INSTITUTIONAL_ACCOUNT_REQUIRED } from './services/institutionalAccount'
 import { OwnLocation } from './services/ownLocation';
 import { PresenceClient } from './services/presenceClient';
 import { PRESENCE_ENABLED } from './services/presenceConfig';
+import { saveForReload, takeAfterReload } from './services/reloadState';
 import type {
   BuildingProperties,
   CampusGeoJSON,
@@ -159,6 +160,8 @@ function setupGuidance({
       showToast('Buscando tu ubicación…');
       locate();
     },
+    /** Leaves the view where it is, because the person did not ask to move it. */
+    resumeOwnLocation: () => ownLocation.start(),
     navigateTo(building: BuildingProperties): void {
       openNavigationNotice(modalRoot, {
         isSharing: isSharing(),
@@ -507,6 +510,18 @@ async function bootstrap(): Promise<void> {
     if (signInResult) setActiveTab('presence');
   }
 
+  let pendingReload = takeAfterReload();
+
+  // A persisted page comes back with the Back button, so it stays intact
+  window.addEventListener('pagehide', (event) => {
+    if (event.persisted) return;
+    // A second reload can come before the first one finishes
+    saveForReload(pendingReload ?? { isLocating: guidance.isLocating() });
+    presence?.dispose();
+    guidance.dispose();
+    scene.dispose();
+  });
+
   // Cargar los datos del mapa
   try {
     const response = await fetch('/data/campus.geojson');
@@ -537,13 +552,9 @@ async function bootstrap(): Promise<void> {
     showToast('No se pudieron cargar los datos de /data/campus.geojson.');
   }
 
-  // A persisted page comes back with the Back button, so it stays intact
-  window.addEventListener('pagehide', (event) => {
-    if (event.persisted) return;
-    presence?.dispose();
-    guidance.dispose();
-    scene.dispose();
-  });
+  // With the map loaded, the figure appears on the right building
+  if (pendingReload?.isLocating) guidance.resumeOwnLocation();
+  pendingReload = null;
 }
 
 void bootstrap();
