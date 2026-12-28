@@ -1,6 +1,6 @@
 {
   "name": "mapa-campus-uabc",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Mapa 3D interactivo estilo diorama del Campus Sauzal (UABC, Ensenada) con presencia efímera en tiempo real.",
   "type": "module",
