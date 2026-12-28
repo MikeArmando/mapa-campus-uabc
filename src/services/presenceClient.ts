@@ -61,6 +61,7 @@ export class PresenceClient {
   private readonly reportedNoteIds = new Set<string>();
   private watchId: number | null = null;
   private resendTimer: number | null = null;
+  private resend: (() => void) | null = null;
   private lastSentAt = 0;
   private shouldStayConnected = false;
   private reconnectAttempt = 0;
@@ -128,6 +129,7 @@ export class PresenceClient {
       if (this.showName) this.sendMessage({ t: 'name', show: true });
       this.sendNote();
       this.setStatus('connected');
+      this.resend?.();
     });
 
     ws.addEventListener('message', (event) => {
@@ -313,7 +315,7 @@ export class PresenceClient {
   /** The browser reports nothing while the person stays still. */
   private scheduleResend(position: GeolocationPosition): void {
     const scheduledAt = Date.now();
-    this.resendTimer = window.setTimeout(() => {
+    this.resend = () => {
       if (Date.now() - scheduledAt < ttlMs) {
         this.handleGeoSuccess(position);
         return;
@@ -321,13 +323,15 @@ export class PresenceClient {
       // The device was asleep, so the person may be somewhere else
       this.clearGeoWatch();
       this.startGeoWatch();
-    }, RESEND_MS);
+    };
+    this.resendTimer = window.setTimeout(this.resend, RESEND_MS);
   }
 
   private clearResendTimer(): void {
     if (this.resendTimer === null) return;
     window.clearTimeout(this.resendTimer);
     this.resendTimer = null;
+    this.resend = null;
   }
 
   private clearGeoWatch(): void {

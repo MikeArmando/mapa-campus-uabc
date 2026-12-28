@@ -55,11 +55,16 @@ test('a reload keeps the own location on until the person turns it off', async (
   page,
 }) => {
   await openMap(page);
+  const building = page.locator('#labels-container').getByText('E25 (IIO)');
+  const initialView = (await building.boundingBox())!;
   await locateButton(page).click();
-  await expect(ownFigure(page)).toBeVisible();
+  await expectCentered(page);
 
   await page.reload();
   await expect(ownFigure(page)).toBeVisible();
+  const view = (await building.boundingBox())!;
+  expect(Math.abs(view.x - initialView.x)).toBeLessThan(5);
+  expect(Math.abs(view.y - initialView.y)).toBeLessThan(5);
   await expect(locateButton(page)).toHaveAttribute('aria-pressed', 'true');
 
   await locateButton(page).click();

@@ -47,13 +47,13 @@ test('sharing goes on after reloads with the same name choice and note', async (
   await expect(figure).toBeVisible();
 
   await test.step('the second reload comes before the first one finishes', async () => {
-    const mapData = '**/data/campus.geojson';
-    await page.route(mapData, () => {});
-    const requested = page.waitForRequest(mapData);
+    const session = '**/auth/session';
+    await page.route(session, () => {});
+    const requested = page.waitForRequest(session);
     await page.reload();
     await requested;
     await expect(figure).toBeHidden();
-    await page.unroute(mapData);
+    await page.unroute(session);
     await page.reload();
   });
   await expect(page.locator('#toast-box')).toContainText('Sigues compartiendo');
@@ -81,6 +81,65 @@ test('a person who stopped before the reload stays stopped', async ({
   await page.getByRole('checkbox', { name: /acepto compartir/ }).check();
   await page.getByRole('button', { name: 'Aceptar y compartir' }).click();
   await expect(note(page)).toHaveValue('');
+});
+
+test('a person can stop sharing before the connection returns', async ({
+  page,
+}) => {
+  let isServerDown = true;
+  await page.routeWebSocket('**/ws', (socket) => {
+    if (isServerDown) void socket.close({ code: 1011 });
+    else socket.connectToServer();
+  });
+  await page.reload();
+  await stop(page).click();
+
+  isServerDown = false;
+  await expect(page.locator('#stat-people')).toBeVisible();
+  await expect(stop(page)).toBeHidden();
+});
+
+test('what a person turns off while the map loads stays off', async ({
+  page,
+}) => {
+  const locate = page.getByRole('button', { name: '¿Dónde estoy?' });
+  await locate.click();
+  let loadMap = async (): Promise<void> => {};
+  await page.route('**/data/campus.geojson', (route) => {
+    loadMap = () => route.continue();
+  });
+  await page.reload({ waitUntil: 'commit' });
+  await stop(page).click();
+  await expect(locate).toHaveAttribute('aria-pressed', 'true');
+  await locate.click();
+
+  await loadMap();
+  await expect(page.locator('#stat-buildings')).not.toHaveText('0 edificios');
+  await expect(stop(page)).toBeHidden();
+  await expect(locate).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('a person who withdrew the permission is told that sharing stopped', async ({
+  page,
+  context,
+}) => {
+  await context.clearPermissions();
+  await page.reload();
+  await expect(page.locator('#toast-box')).toContainText('Permiso');
+  await expect(stop(page)).toBeHidden();
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the message leaves the button to stop uncovered', async ({ page }) => {
+    await page.reload();
+    const message = page.locator('#toast-box');
+    await expect(message).toContainText('Sigues compartiendo');
+    const button = (await stop(page).boundingBox())!;
+    const { y } = (await message.boundingBox())!;
+    expect(y).toBeGreaterThan(button.y + button.height);
+  });
 });
 
 test('another account does not go on sharing after a reload', async ({

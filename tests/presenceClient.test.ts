@@ -316,6 +316,31 @@ test('sharing continues with the chosen name after a lost connection', () => {
   );
 });
 
+test('a position read without a connection is sent as soon as there is one', () => {
+  socket.drop(1006);
+  client.startSharing();
+  mock.timers.tick(RECONNECT_WAIT_MS);
+  locate();
+  assert.deepEqual(socket.sent, []);
+
+  socket.open();
+  assert.deepEqual(
+    socket.sent.map(({ t }) => t),
+    ['pos']
+  );
+});
+
+test('a device that wakes up without a connection does not send its old position', () => {
+  socket.drop(1006);
+  client.startSharing();
+  mock.timers.tick(RECONNECT_WAIT_MS);
+  locate();
+  mock.timers.setTime(Date.now() + 60_000);
+
+  socket.open();
+  assert.deepEqual(socket.sent, []);
+});
+
 test('a session replaced by another tab stops sharing and stays closed', () => {
   client.startSharing();
   const replaced = socket;

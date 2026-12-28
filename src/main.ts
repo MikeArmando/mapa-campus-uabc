@@ -189,7 +189,6 @@ interface PresenceHandle {
   reportNote: (id: string) => void;
   /** Null unless the person is sharing, or is about to share again. */
   getSharing: () => SharingState | null;
-  resumeSharing: (saved: SharingState) => void;
   dispose: () => void;
 }
 
@@ -199,6 +198,7 @@ function setupPresence(
   showToast: (message: string) => void,
   isLocating: () => boolean,
   onSharingChange: (sharing: boolean) => void,
+  savedSharing: SharingState | null,
   signInError?: string
 ): PresenceHandle {
   const presenceRoot = requireElement<HTMLDivElement>('presence-panel-root');
@@ -212,7 +212,8 @@ function setupPresence(
   }
 
   let presenceControls!: PresenceControls;
-  let pendingSharing: SharingState | null = null;
+  /** Waits until the server says whose session it is. */
+  let pendingSharing = savedSharing;
 
   /** Without a connection the count is unknown (`null`), so it is hidden. */
   const showPeopleCount = (count: number | null): void => {
@@ -238,16 +239,6 @@ function setupPresence(
     if (!getSession()) expireSession();
   };
 
-  /** Without a connection the first position would be lost, so it waits. */
-  const resumePendingSharing = (): void => {
-    if (!pendingSharing || presenceClient.getStatus() !== 'connected') return;
-    const saved = pendingSharing;
-    pendingSharing = null;
-    if (getSession()?.expiresAt !== saved.sessionExpiresAt) return;
-    presenceControls.resumeSharing(saved);
-    showToast('Sigues compartiendo tu ubicación en Presencia.');
-  };
-
   const presenceClient = new PresenceClient({
     onSnapshot: (snapshot) => {
       scene.updatePresenceSnapshot(snapshot);
@@ -261,7 +252,6 @@ function setupPresence(
       // The hub sends nothing on connecting while nobody shares
       showPeopleCount(isConnected ? 0 : null);
       if (status === 'error') void checkSession();
-      resumePendingSharing();
     },
     onSessionExpired: expireSession,
     onNoteRemoved: () => {
@@ -274,6 +264,8 @@ function setupPresence(
     },
     onFeedback: (feedback) => {
       presenceControls.setFeedback(feedback);
+      // The panel that explains it can be closed
+      if (feedback.kind === 'permission_denied') showToast(feedback.message);
     },
   });
 
@@ -282,7 +274,6 @@ function setupPresence(
     bannerRoot,
     signInError,
     onStartSharing: () => {
-      pendingSharing = null;
       if (!getSession()) {
         expireSession();
         return;
@@ -305,11 +296,16 @@ function setupPresence(
   });
 
   onAuthChange((session) => {
-    if (session) {
-      presenceClient.connect();
-    } else {
+    if (!session) {
       presenceClient.disconnect();
+      return;
     }
+    presenceClient.connect();
+    const saved = pendingSharing;
+    pendingSharing = null;
+    if (saved?.sessionExpiresAt !== session.expiresAt) return;
+    showToast('Sigues compartiendo tu ubicación en Presencia.');
+    presenceControls.resumeSharing(saved);
   });
 
   loadSession().catch((err: unknown) => {
@@ -327,10 +323,6 @@ function setupPresence(
       );
     },
     getSharing: () => pendingSharing ?? presenceControls.getSharing(),
-    resumeSharing: (saved) => {
-      pendingSharing = saved;
-      resumePendingSharing();
-    },
     dispose: () => {
       presenceClient.dispose();
       presenceControls.dispose();
@@ -520,6 +512,9 @@ async function bootstrap(): Promise<void> {
     onToggleOwnLocation: guidance.toggleOwnLocation,
   });
 
+  const beforeReload = takeAfterReload();
+  if (beforeReload?.isLocating) guidance.resumeOwnLocation();
+
   const signInResult = takeSignInResult();
   if (PRESENCE_ENABLED) {
     presence = setupPresence(
@@ -530,23 +525,19 @@ async function bootstrap(): Promise<void> {
       (sharing) => {
         isSharing = sharing;
       },
+      beforeReload?.sharing ?? null,
       signInResult ? SIGN_IN_ERRORS[signInResult] : undefined
     );
     if (signInResult) setActiveTab('presence');
   }
 
-  let pendingReload = takeAfterReload();
-
   // A persisted page comes back with the Back button, so it stays intact
   window.addEventListener('pagehide', (event) => {
     if (event.persisted) return;
-    // A second reload can come before the first one finishes
-    saveForReload(
-      pendingReload ?? {
-        isLocating: guidance.isLocating(),
-        sharing: presence?.getSharing() ?? null,
-      }
-    );
+    saveForReload({
+      isLocating: guidance.isLocating(),
+      sharing: presence?.getSharing() ?? null,
+    });
     presence?.dispose();
     guidance.dispose();
     scene.dispose();
@@ -581,11 +572,6 @@ async function bootstrap(): Promise<void> {
     console.error('Error al cargar campus.geojson:', err);
     showToast('No se pudieron cargar los datos de /data/campus.geojson.');
   }
-
-  // With the map loaded, the figure appears on the right building
-  if (pendingReload?.isLocating) guidance.resumeOwnLocation();
-  if (pendingReload?.sharing) presence?.resumeSharing(pendingReload.sharing);
-  pendingReload = null;
 }
 
 void bootstrap();
