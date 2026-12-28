@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { saveForReload, takeAfterReload } from '../src/services/reloadState';
 
-const STATE = { isLocating: true, sharing: null };
+const STATE = { isLocating: true, destinationId: 'b-18', sharing: null };
 
 let stored: Map<string, string>;
 

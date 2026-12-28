@@ -119,14 +119,14 @@ function setupGuidance({
     }
   );
 
-  let isNavigating = false;
+  let destinationId: string | null = null;
   let needsView = false;
 
   const ownLocation = new OwnLocation({
     onActiveChange: (active) => {
       onLocatingChange(active);
       if (active) return;
-      isNavigating = false;
+      destinationId = null;
       scene.setDestination(null);
       panel.hide();
     },
@@ -134,7 +134,7 @@ function setupGuidance({
       scene.setOwnLocation(next);
       if (next && needsView) {
         needsView = false;
-        if (isNavigating) {
+        if (destinationId) {
           scene.focusDestination();
         } else {
           scene.focusOwnLocation();
@@ -154,8 +154,15 @@ function setupGuidance({
     ownLocation.start(isSharing());
   };
 
+  const showDestination = (building: BuildingProperties): void => {
+    destinationId = building.id;
+    panel.show(building);
+    scene.setDestination(building.id);
+  };
+
   return {
     isLocating: () => ownLocation.isActive(),
+    getDestinationId: () => destinationId,
     toggleOwnLocation(): void {
       if (ownLocation.isActive()) {
         ownLocation.stop();
@@ -164,18 +171,27 @@ function setupGuidance({
       showToast('Buscando tu ubicación…');
       locate();
     },
-    /** Leaves the view where it is, because the person did not ask to move it. */
-    resumeOwnLocation: () => ownLocation.start(),
+    /**
+     * Leaves the view where it is, because the person did not ask to move it.
+     * The destination appears with `restoreDestination`.
+     */
+    resume(savedDestinationId: string | null): void {
+      ownLocation.start();
+      if (ownLocation.isActive()) destinationId = savedDestinationId;
+    },
+    /** Waits for the buildings, which load after the page opens. */
+    restoreDestination(buildings: BuildingProperties[]): void {
+      const building = buildings.find((b) => b.id === destinationId);
+      if (building) showDestination(building);
+    },
     navigateTo(building: BuildingProperties): void {
       openNavigationNotice(modalRoot, {
         isSharing: isSharing(),
         onAccept: () => {
           locate();
           if (!ownLocation.isActive()) return;
-          isNavigating = true;
           onNavigationStart();
-          panel.show(building);
-          scene.setDestination(building.id);
+          showDestination(building);
           scene.focusDestination();
         },
       });
@@ -513,7 +529,7 @@ async function bootstrap(): Promise<void> {
   });
 
   const beforeReload = takeAfterReload();
-  if (beforeReload?.isLocating) guidance.resumeOwnLocation();
+  if (beforeReload?.isLocating) guidance.resume(beforeReload.destinationId);
 
   const signInResult = takeSignInResult();
   if (PRESENCE_ENABLED) {
@@ -536,6 +552,7 @@ async function bootstrap(): Promise<void> {
     if (event.persisted) return;
     saveForReload({
       isLocating: guidance.isLocating(),
+      destinationId: guidance.getDestinationId(),
       sharing: presence?.getSharing() ?? null,
     });
     presence?.dispose();
@@ -552,6 +569,7 @@ async function bootstrap(): Promise<void> {
     const geojson = (await response.json()) as CampusGeoJSON;
     const buildings = scene.loadCampus(geojson);
     searchPanel.setBuildings(buildings);
+    guidance.restoreDestination(buildings);
     statBuildings.textContent = `${buildings.length} edificios`;
 
     // Enlace profundo ?building=<id>
@@ -561,6 +579,7 @@ async function bootstrap(): Promise<void> {
     if (initialBuildingId) {
       const target = buildings.find((b) => b.id === initialBuildingId);
       if (target) {
+        guidance.foldPanel();
         handleBuildingSelected(target);
         closeDrawerOnPhone();
         focusBuilding(target.id);

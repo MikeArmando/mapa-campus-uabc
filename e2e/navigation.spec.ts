@@ -229,6 +229,124 @@ test.describe('on a desktop', () => {
   });
 });
 
+test('the navigation goes on after reloads, without moving the view', async ({
+  page,
+}) => {
+  test.slow();
+  await page.goto('/');
+  const building = page.locator('#labels-container').getByText('E25 (IIO)');
+  await expect(building).toBeInViewport();
+  await page.waitForTimeout(1000);
+  const initialView = (await building.boundingBox())!;
+  await askForDirections(page);
+  await notice(page).getByRole('button', { name: 'Aceptar' }).click();
+  await expect(destination(page)).toBeInViewport();
+
+  await test.step('the second reload comes before the buildings load', async () => {
+    const buildings = '**/data/campus.geojson';
+    await page.route(buildings, () => {});
+    const requested = page.waitForRequest(buildings);
+    await page.reload();
+    await requested;
+    await page.unroute(buildings);
+    await page.reload();
+  });
+
+  await expect(guide(page)).toContainText('Hacia E45');
+  await expect(destination(page)).toBeInViewport();
+  await expect(ownFigure(page)).toBeVisible();
+  await expect(notice(page)).toBeHidden();
+  await page.waitForTimeout(1000);
+  const view = (await building.boundingBox())!;
+  expect(Math.abs(view.x - initialView.x)).toBeLessThan(5);
+  expect(Math.abs(view.y - initialView.y)).toBeLessThan(5);
+});
+
+test('a reload keeps the card that was open during the navigation', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await askForDirections(page);
+  await notice(page).getByRole('button', { name: 'Aceptar' }).click();
+  await expect(destination(page)).toBeInViewport();
+  await page.locator('#btn-toggle-drawer').click();
+  await page.getByPlaceholder(/^Ej\./).fill('E55');
+  await page
+    .locator('#search-panel-root')
+    .getByRole('button', { name: /^E55/ })
+    .click();
+
+  await page.reload();
+  await expect(guide(page)).toContainText('Hacia E45');
+  await expect(
+    page.getByRole('article', { name: 'Detalles de E55' })
+  ).toBeInViewport({ ratio: 1 });
+  await expect(
+    guide(page).getByRole('button', { name: 'Terminar' })
+  ).toBeHidden();
+});
+
+test('a stopped navigation does not come back after a reload', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await askForDirections(page);
+  await notice(page).getByRole('button', { name: 'Aceptar' }).click();
+  await guide(page).getByRole('button', { name: 'Terminar' }).click();
+
+  await page.reload();
+  await expect(page.locator('#stat-buildings')).not.toHaveText('0 edificios');
+  await expect(guide(page)).toBeHidden();
+  await expect(destination(page)).toBeHidden();
+  await expect(ownFigure(page)).toBeHidden();
+});
+
+test('the navigation does not appear in another tab', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/');
+  await askForDirections(page);
+  await notice(page).getByRole('button', { name: 'Aceptar' }).click();
+  await expect(guide(page)).toContainText('Hacia E45');
+
+  const otherTab = await context.newPage();
+  await otherTab.goto('/');
+  // The map saves the navigation when it closes
+  await page.goto('/privacidad.html');
+  await otherTab.reload();
+  await expect(otherTab.locator('#stat-buildings')).not.toHaveText(
+    '0 edificios'
+  );
+  await expect(guide(otherTab)).toBeHidden();
+  await expect(destination(otherTab)).toBeHidden();
+});
+
+test('without the permission, a reload explains it and ends the navigation', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await askForDirections(page);
+  await notice(page).getByRole('button', { name: 'Aceptar' }).click();
+  await expect(ownFigure(page)).toBeInViewport();
+
+  // Clearing the permission would end the navigation before the reload
+  await page.addInitScript(() => {
+    navigator.geolocation.watchPosition = (_onPosition, onError) => {
+      const denied = { code: 1, PERMISSION_DENIED: 1 };
+      window.setTimeout(() => onError?.(denied as GeolocationPositionError));
+      return 1;
+    };
+  });
+  await page.reload();
+  await expect(page.locator('#toast-box')).toContainText(
+    'Falta el permiso de ubicación'
+  );
+  await expect(page.locator('#stat-buildings')).not.toHaveText('0 edificios');
+  await expect(guide(page)).toBeHidden();
+  await expect(destination(page)).toBeHidden();
+});
+
 test('the location and the destination do not leave the device', async ({
   page,
 }) => {
@@ -245,17 +363,31 @@ test('the location and the destination do not leave the device', async ({
   await expect(ownFigure(page)).toBeInViewport();
   await page.waitForTimeout(6000);
 
+  await page.reload();
+  await expect(guide(page)).toContainText('Hacia E45');
+  await expect(ownFigure(page)).toBeVisible();
+
   const personal = /31\.86|116\.66|E45|b-18/;
+  const readStored = () =>
+    page.evaluate(() => ({
+      tab: JSON.stringify({ ...sessionStorage }),
+      rest: JSON.stringify([
+        { ...localStorage },
+        document.cookie,
+        window.location.href,
+      ]),
+    }));
+  const whileOpen = await readStored();
+  expect(whileOpen.tab + whileOpen.rest).not.toMatch(personal);
+
+  // Another page of the site shows what the map saved when it closed
+  await page.goto('/privacidad.html');
+  const afterClosing = await readStored();
+  expect(afterClosing.tab).toContain('b-18');
+  expect(afterClosing.tab).not.toMatch(/31\.86|116\.66/);
+  expect(afterClosing.rest).not.toMatch(personal);
+  expect(sent.length).toBeGreaterThan(0);
   expect(sent.filter((data) => personal.test(data))).toEqual([]);
-  const stored = await page.evaluate(() =>
-    JSON.stringify([
-      { ...localStorage },
-      { ...sessionStorage },
-      document.cookie,
-      window.location.href,
-    ])
-  );
-  expect(stored).not.toMatch(personal);
 });
 
 test('cancelling the notice does not start the guide', async ({ page }) => {
