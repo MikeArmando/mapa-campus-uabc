@@ -56,8 +56,8 @@ test('sharing goes on after reloads with the same name choice and note', async (
     await page.unroute(session);
     await page.reload();
   });
-  await expect(page.locator('#toast-box')).toContainText('Sigues compartiendo');
   await expect(stop(page)).toBeVisible();
+  await expect(page.locator('#toast-box')).toBeEmpty();
 
   await figure.click();
   await expect(reader.locator('#person-card-root article')).toContainText(NOTE);
@@ -132,10 +132,12 @@ test('a person who withdrew the permission is told that sharing stopped', async 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('the message leaves the button to stop uncovered', async ({ page }) => {
+  test('a message leaves the button to stop uncovered', async ({ page }) => {
     await page.reload();
+    await expect(stop(page)).toBeVisible();
+    await page.getByRole('button', { name: '¿Dónde estoy?' }).click();
     const message = page.locator('#toast-box');
-    await expect(message).toContainText('Sigues compartiendo');
+    await expect(message).toBeVisible();
     const button = (await stop(page).boundingBox())!;
     const { y } = (await message.boundingBox())!;
     expect(y).toBeGreaterThan(button.y + button.height);

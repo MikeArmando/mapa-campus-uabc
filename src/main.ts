@@ -320,7 +320,6 @@ function setupPresence(
     const saved = pendingSharing;
     pendingSharing = null;
     if (saved?.sessionExpiresAt !== session.expiresAt) return;
-    showToast('Sigues compartiendo tu ubicación en Presencia.');
     presenceControls.resumeSharing(saved);
   });
 
