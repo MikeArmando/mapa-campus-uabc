@@ -29,7 +29,6 @@
   --teal-900: #263a49;
 
   --red-50: #fadfd8;
-  --red-300: #ff8fab;
   --red-400: #ff7a88;
   --red-600: #d93848;
   --red-700: #b82c3b;
@@ -57,11 +56,11 @@
   --bg-bubble: var(--neutral-0);
   --bg-overlay: rgb(38 30 53 / 0.56);
 
-  --bg-brand-default: var(--coral-500);
-  --bg-brand-hover: var(--coral-400);
+  --bg-brand-default: var(--teal-400);
+  --bg-brand-hover: var(--teal-300);
 
-  --bg-success-default: var(--teal-400);
-  --bg-success-hover: var(--teal-300);
+  --bg-accent-default: var(--coral-500);
+
   --bg-success-subtle: var(--teal-50);
 
   --bg-warning-subtle: var(--amber-50);
@@ -79,18 +78,18 @@
   --text-secondary: var(--neutral-600);
   --text-disabled: var(--neutral-400);
   --text-on-brand: var(--neutral-900);
-  --text-on-success: var(--neutral-900);
+  --text-on-accent: var(--neutral-900);
   --text-on-danger: var(--neutral-0);
   --text-on-self: var(--neutral-0);
   --text-on-destination: var(--neutral-0);
-  --text-brand: var(--coral-700);
+  --text-accent: var(--coral-700);
 
   --border-default: var(--neutral-200);
   --border-strong: var(--neutral-400);
   --border-outline: var(--neutral-900);
   --border-action: var(--neutral-900);
-  --border-focus: var(--blue-600);
-  --border-brand: var(--coral-700);
+  --border-focus: var(--coral-700);
+  --border-accent: var(--coral-700);
   --border-success: var(--teal-500);
   --border-warning: var(--amber-600);
   --border-danger: var(--red-600);
@@ -111,17 +110,15 @@ body.night-ui {
   --bg-input: var(--indigo-900);
   --bg-bubble: var(--indigo-600);
 
-  --bg-brand-default: var(--coral-400);
-  --bg-brand-hover: var(--coral-500);
+  --bg-brand-default: var(--teal-300);
+  --bg-brand-hover: var(--teal-400);
 
-  --bg-success-default: var(--teal-300);
-  --bg-success-hover: var(--teal-400);
+  --bg-accent-default: var(--coral-400);
+
   --bg-success-subtle: var(--teal-900);
 
   --bg-warning-subtle: var(--amber-900);
 
-  --bg-danger-default: var(--red-400);
-  --bg-danger-hover: var(--red-300);
   --bg-danger-subtle: var(--red-900);
 
   --bg-self-subtle: var(--pink-900);
@@ -129,14 +126,13 @@ body.night-ui {
   --text-primary: var(--neutral-50);
   --text-secondary: var(--indigo-200);
   --text-disabled: var(--indigo-400);
-  --text-on-danger: var(--neutral-900);
-  --text-brand: var(--coral-400);
+  --text-accent: var(--coral-400);
 
   --border-default: var(--indigo-500);
   --border-strong: var(--indigo-400);
   --border-outline: var(--indigo-300);
-  --border-focus: var(--indigo-300);
-  --border-brand: var(--coral-400);
+  --border-focus: var(--coral-400);
+  --border-accent: var(--coral-400);
   --border-success: var(--teal-300);
   --border-warning: var(--amber-300);
   --border-danger: var(--red-400);
@@ -216,8 +212,8 @@ body.night-ui {
   --background-color-brand-default: var(--bg-brand-default);
   --background-color-brand-hover: var(--bg-brand-hover);
 
-  --background-color-success-default: var(--bg-success-default);
-  --background-color-success-hover: var(--bg-success-hover);
+  --background-color-accent-default: var(--bg-accent-default);
+
   --background-color-success-subtle: var(--bg-success-subtle);
 
   --background-color-warning-subtle: var(--bg-warning-subtle);
@@ -235,18 +231,18 @@ body.night-ui {
   --text-color-secondary: var(--text-secondary);
   --text-color-disabled: var(--text-disabled);
   --text-color-on-brand: var(--text-on-brand);
-  --text-color-on-success: var(--text-on-success);
+  --text-color-on-accent: var(--text-on-accent);
   --text-color-on-danger: var(--text-on-danger);
   --text-color-on-self: var(--text-on-self);
   --text-color-on-destination: var(--text-on-destination);
-  --text-color-brand: var(--text-brand);
+  --text-color-accent: var(--text-accent);
 
   --border-color-default: var(--border-default);
   --border-color-strong: var(--border-strong);
   --border-color-outline: var(--border-outline);
   --border-color-action: var(--border-action);
   --border-color-focus: var(--border-focus);
-  --border-color-brand: var(--border-brand);
+  --border-color-accent: var(--border-accent);
   --border-color-success: var(--border-success);
   --border-color-warning: var(--border-warning);
   --border-color-danger: var(--border-danger);
