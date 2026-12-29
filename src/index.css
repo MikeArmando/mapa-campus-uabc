@@ -74,6 +74,8 @@
 
   --bg-destination: var(--blue-600);
 
+  --bg-highlight: var(--amber-300);
+
   --text-primary: var(--neutral-900);
   --text-secondary: var(--neutral-600);
   --text-disabled: var(--neutral-400);
@@ -82,6 +84,7 @@
   --text-on-danger: var(--neutral-0);
   --text-on-self: var(--neutral-0);
   --text-on-destination: var(--neutral-0);
+  --text-on-highlight: var(--neutral-900);
   --text-accent: var(--coral-700);
 
   --border-default: var(--neutral-200);
@@ -94,6 +97,15 @@
   --border-warning: var(--amber-600);
   --border-danger: var(--red-600);
   --border-highlight: var(--amber-300);
+
+  --icon-outline: var(--neutral-900);
+  --icon-halo: var(--neutral-50);
+  --icon-fill-primary: var(--coral-400);
+  --icon-fill-secondary: var(--amber-300);
+  --icon-fill-tertiary: var(--teal-400);
+  --icon-fill-glass: var(--blue-200);
+  --icon-fill-paper: var(--neutral-0);
+  --icon-fill-self: var(--pink-600);
 
   --elevation-sm: 0 2px 0 rgb(38 30 53 / 0.2);
   --elevation-md: 0 3px 0 rgb(38 30 53);
@@ -163,6 +175,9 @@ body.night-ui {
   --spacing-12: 48px;
   --spacing-control-md: 44px;
   --spacing-control-sm: 36px;
+  --spacing-icon-lg: 32px;
+  --spacing-icon-md: 24px;
+  --spacing-icon-sm: 20px;
 
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -227,6 +242,8 @@ body.night-ui {
 
   --background-color-destination: var(--bg-destination);
 
+  --background-color-highlight: var(--bg-highlight);
+
   --text-color-primary: var(--text-primary);
   --text-color-secondary: var(--text-secondary);
   --text-color-disabled: var(--text-disabled);
@@ -235,6 +252,7 @@ body.night-ui {
   --text-color-on-danger: var(--text-on-danger);
   --text-color-on-self: var(--text-on-self);
   --text-color-on-destination: var(--text-on-destination);
+  --text-color-on-highlight: var(--text-on-highlight);
   --text-color-accent: var(--text-accent);
 
   --border-color-default: var(--border-default);
@@ -249,6 +267,15 @@ body.night-ui {
   --border-color-highlight: var(--border-highlight);
 
   --outline-color-focus: var(--border-focus);
+
+  --stroke-icon-outline: var(--icon-outline);
+  --stroke-icon-halo: var(--icon-halo);
+  --fill-icon-primary: var(--icon-fill-primary);
+  --fill-icon-secondary: var(--icon-fill-secondary);
+  --fill-icon-tertiary: var(--icon-fill-tertiary);
+  --fill-icon-glass: var(--icon-fill-glass);
+  --fill-icon-paper: var(--icon-fill-paper);
+  --fill-icon-self: var(--icon-fill-self);
 
   --shadow-sm: var(--elevation-sm);
   --shadow-md: var(--elevation-md);
