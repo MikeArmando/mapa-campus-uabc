@@ -40,7 +40,8 @@
   --amber-900: #41383d;
 
   --blue-200: #b8e1ff;
-  --blue-600: #2563eb;
+  --blue-600: #2f6fa8;
+  --blue-900: #26405f;
 
   --pink-100: #ffd3ea;
   --pink-600: #e6007e;
@@ -73,6 +74,7 @@
   --bg-self-subtle: var(--pink-100);
 
   --bg-destination: var(--blue-600);
+  --bg-destination-subtle: var(--blue-200);
 
   --bg-highlight: var(--amber-300);
 
@@ -134,6 +136,8 @@ body.night-ui {
   --bg-danger-subtle: var(--red-900);
 
   --bg-self-subtle: var(--pink-900);
+
+  --bg-destination-subtle: var(--blue-900);
 
   --text-primary: var(--neutral-50);
   --text-secondary: var(--indigo-200);
@@ -241,6 +245,7 @@ body.night-ui {
   --background-color-self-subtle: var(--bg-self-subtle);
 
   --background-color-destination: var(--bg-destination);
+  --background-color-destination-subtle: var(--bg-destination-subtle);
 
   --background-color-highlight: var(--bg-highlight);
 
