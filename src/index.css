@@ -25,6 +25,7 @@
   --teal-50: #dfeddf;
   --teal-300: #4ee1b3;
   --teal-400: #2fbf8a;
+  --teal-450: #34a27c;
   --teal-500: #1d9a78;
   --teal-900: #263a49;
 
@@ -124,7 +125,7 @@ body.night-ui {
   --bg-input: var(--indigo-900);
   --bg-bubble: var(--indigo-600);
 
-  --bg-brand-default: var(--teal-300);
+  --bg-brand-default: var(--teal-450);
   --bg-brand-hover: var(--teal-400);
 
   --bg-accent-default: var(--coral-400);
@@ -149,7 +150,7 @@ body.night-ui {
   --border-outline: var(--indigo-300);
   --border-focus: var(--coral-400);
   --border-accent: var(--coral-400);
-  --border-success: var(--teal-300);
+  --border-success: var(--teal-400);
   --border-warning: var(--amber-300);
   --border-danger: var(--red-400);
 
