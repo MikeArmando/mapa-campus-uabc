@@ -23,8 +23,8 @@
   --coral-700: #a83a26;
 
   --teal-50: #dfeddf;
-  --teal-300: #4ee1b3;
   --teal-400: #2fbf8a;
+  --teal-425: #32b083;
   --teal-450: #34a27c;
   --teal-500: #1d9a78;
   --teal-900: #263a49;
@@ -60,7 +60,7 @@
   --bg-overlay: rgb(38 30 53 / 0.56);
 
   --bg-brand-default: var(--teal-400);
-  --bg-brand-hover: var(--teal-300);
+  --bg-brand-hover: var(--teal-425);
 
   --bg-accent-default: var(--coral-500);
 
@@ -129,7 +129,6 @@ body.night-ui {
   --bg-bubble: var(--indigo-600);
 
   --bg-brand-default: var(--teal-450);
-  --bg-brand-hover: var(--teal-400);
 
   --bg-accent-default: var(--coral-400);
 
