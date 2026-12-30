@@ -147,6 +147,8 @@ Cada dato tiene un solo lugar. Los demás documentos lo enlazan. El [README](REA
 
 El identificador de un requisito no se reutiliza ni se renumera.
 
+Los [dos avisos de privacidad](#antes-de-fusionar) describen cada función por lo que hace, sin los nombres de funciones, botones o secciones de la interfaz. Los datos, las finalidades, quién los ve, cuánto duran y cómo revocar el consentimiento se escriben con precisión.
+
 Desde la v1.0.0, una decisión que cambia se registra en un ADR nuevo, y el anterior solo se marca como reemplazado.
 
 ---
@@ -229,7 +231,7 @@ Esta lista se aplica a cada pull request.
 - [ ] El pull request contiene solo los cambios de su título.
 - [ ] El PRD, los ADR y los demás documentos coinciden con el cambio.
 - [ ] No hay secretos en el código, y cada variable de entorno nueva está en `.env.example`.
-- [ ] Si el cambio agrega un dato personal, o modifica cómo se usa, se guarda o se comparte, lo reflejan los dos avisos de privacidad: el integral ([`privacidad.html`](privacidad.html)) y el de la app ([`privacyNotice.ts`](src/ui/privacyNotice.ts)). Si cambia el texto del integral, también se actualiza su fecha.
+- [ ] Si el cambio agrega un dato personal, o modifica cómo se usa, se guarda o se comparte, lo reflejan los dos avisos de privacidad: el integral ([`privacidad.html`](privacidad.html)) y el de la app ([`privacyNotice.ts`](src/ui/privacyNotice.ts)). Si cambia el texto del integral, también se actualiza su fecha. La redacción de ambos sigue la [regla de los avisos](#documentos).
 
 ### Comprobaciones
 
