@@ -102,7 +102,8 @@
   --border-highlight: var(--amber-300);
 
   --icon-outline: var(--neutral-900);
-  --icon-halo: var(--neutral-50);
+  --icon-halo: transparent;
+  --icon-line: var(--neutral-900);
   --icon-fill-primary: var(--coral-400);
   --icon-fill-secondary: var(--amber-300);
   --icon-fill-tertiary: var(--teal-400);
@@ -153,6 +154,9 @@ body.night-ui {
   --border-success: var(--teal-400);
   --border-warning: var(--amber-300);
   --border-danger: var(--red-400);
+
+  --icon-halo: var(--indigo-500);
+  --icon-line: var(--indigo-200);
 
   --elevation-sm: 0 2px 0 rgb(10 9 24 / 0.45);
   --elevation-md: 0 3px 0 rgb(10 9 24);
@@ -276,6 +280,7 @@ body.night-ui {
 
   --stroke-icon-outline: var(--icon-outline);
   --stroke-icon-halo: var(--icon-halo);
+  --stroke-icon-line: var(--icon-line);
   --fill-icon-primary: var(--icon-fill-primary);
   --fill-icon-secondary: var(--icon-fill-secondary);
   --fill-icon-tertiary: var(--icon-fill-tertiary);
