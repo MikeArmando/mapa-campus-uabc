@@ -41,6 +41,7 @@
   --amber-900: #41383d;
 
   --blue-200: #b8e1ff;
+  --blue-400: #6db3ea;
   --blue-600: #2f6fa8;
   --blue-900: #26405f;
 
@@ -109,6 +110,7 @@
   --icon-fill-tertiary: var(--teal-400);
   --icon-fill-glass: var(--blue-200);
   --icon-fill-paper: var(--neutral-0);
+  --icon-fill-destination: var(--blue-400);
   --icon-fill-self: var(--pink-600);
 
   --elevation-sm: 0 2px 0 rgb(38 30 53 / 0.2);
@@ -286,6 +288,7 @@ body.night-ui {
   --fill-icon-tertiary: var(--icon-fill-tertiary);
   --fill-icon-glass: var(--icon-fill-glass);
   --fill-icon-paper: var(--icon-fill-paper);
+  --fill-icon-destination: var(--icon-fill-destination);
   --fill-icon-self: var(--icon-fill-self);
 
   --shadow-sm: var(--elevation-sm);
