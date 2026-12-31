@@ -27,11 +27,47 @@ test('choosing with the keyboard keeps the focus', async ({ page }) => {
 
 test('a result shows the name of the building once', async ({ page }) => {
   await page.goto('/');
-  await page.getByPlaceholder(/^Ej\./).fill('biblioteca');
+  await page
+    .getByRole('searchbox', { name: /^Buscar edificio/ })
+    .fill('biblioteca');
   await expect(results(page).locator('.building-item-title')).toHaveText([
     'Biblioteca Central',
   ]);
 });
+
+test('a result shows the drawing of its category', async ({ page }) => {
+  await page.goto('/');
+  await page
+    .getByRole('searchbox', { name: /^Buscar edificio/ })
+    .fill('biblioteca central');
+  await expect(results(page)).toHaveCount(1);
+  await expect(results(page)).toHaveAccessibleName(
+    /^Biblioteca Central\s*Biblioteca$/
+  );
+  await expect(results(page).locator('svg')).toBeVisible();
+});
+
+for (const [name, viewport] of Object.entries({
+  'a phone': { width: 390, height: 844 },
+  'a desktop': { width: 1280, height: 720 },
+})) {
+  test.describe(`on ${name}`, () => {
+    test.use({ viewport });
+
+    test('a filter can be touched in an area 44 px tall', async ({ page }) => {
+      await page.goto('/');
+      const all = page.getByRole('button', { name: 'Todos', exact: true });
+      const category = page.getByRole('button', { name: 'Aulas', exact: true });
+      const { x, y, width, height } = (await category.boundingBox())!;
+      const [centerX, centerY] = [x + width / 2, y + height / 2];
+      for (const edge of [-21, 21]) {
+        await all.click();
+        await page.mouse.click(centerX, centerY + edge);
+        await expect(category).toHaveAttribute('aria-pressed', 'true');
+      }
+    });
+  });
+}
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
@@ -67,7 +103,9 @@ test.describe('on the smallest phone', () => {
 
   test('the first result is in view after a search', async ({ page }) => {
     await page.goto('/');
-    await page.getByPlaceholder(/^Ej\./).fill('dirección');
+    await page
+      .getByRole('searchbox', { name: /^Buscar edificio/ })
+      .fill('dirección');
     await expect(results(page)).toHaveCount(3);
     await expect(results(page).first()).toBeInViewport({ ratio: 1 });
   });
@@ -88,7 +126,7 @@ test.describe('on a small phone', () => {
   // E55 has one of the longest cards
   test('the chosen building is above its card', async ({ page }) => {
     await page.goto('/');
-    await page.getByPlaceholder(/^Ej\./).fill('E55');
+    await page.getByRole('searchbox', { name: /^Buscar edificio/ }).fill('E55');
     await results(page).first().click();
     const label = page
       .locator('#labels-container')
@@ -111,7 +149,7 @@ test.describe('on a phone on its side', () => {
   // E55 has one of the longest cards
   test('the whole card fits on the screen', async ({ page }) => {
     await page.goto('/');
-    await page.getByPlaceholder(/^Ej\./).fill('E55');
+    await page.getByRole('searchbox', { name: /^Buscar edificio/ }).fill('E55');
     await results(page).first().click();
     const title = card(page).getByRole('heading', { name: 'E55' });
     const closeButton = card(page).getByRole('button', {

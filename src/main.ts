@@ -403,7 +403,6 @@ async function bootstrap(): Promise<void> {
   const setDrawerOpen = (open: boolean): void => {
     drawerOpen = open;
     controlDrawer.classList.toggle('hidden', !drawerOpen);
-    btnToggleDrawer.classList.toggle('is-collapsed', !drawerOpen);
     btnToggleDrawer.setAttribute('aria-expanded', String(drawerOpen));
   };
   btnToggleDrawer.addEventListener('click', () => setDrawerOpen(!drawerOpen));
@@ -411,8 +410,6 @@ async function bootstrap(): Promise<void> {
   // Tab switching (Explorar and Personas)
   const setActiveTab = (tab: 'explore' | 'presence'): void => {
     const isExplore = tab === 'explore';
-    tabExplore.classList.toggle('active', isExplore);
-    tabPresence.classList.toggle('active', !isExplore);
     tabExplore.setAttribute('aria-selected', String(isExplore));
     tabPresence.setAttribute('aria-selected', String(!isExplore));
     panelExploreView.classList.toggle('hidden', !isExplore);

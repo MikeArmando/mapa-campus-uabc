@@ -16,7 +16,9 @@ const destination = (page: Page) =>
   page.locator('.is-destination', { hasText: /^E45$/ });
 
 async function askForDirections(page: Page, building = 'E45'): Promise<void> {
-  await page.getByPlaceholder(/^Ej\./).fill(building);
+  await page
+    .getByRole('searchbox', { name: /^Buscar edificio/ })
+    .fill(building);
   await page
     .locator('#search-panel-root')
     .getByRole('button', { name: new RegExp(`^${building}`) })
@@ -103,7 +105,7 @@ test('the destination stays marked while the person uses the map', async ({
 
   await test.step('after looking at another building', async () => {
     await page.locator('#btn-toggle-drawer').click();
-    await page.getByPlaceholder(/^Ej\./).fill('E55');
+    await page.getByRole('searchbox', { name: /^Buscar edificio/ }).fill('E55');
     await page
       .locator('#search-panel-root')
       .getByRole('button', { name: /^E55/ })
@@ -197,7 +199,7 @@ test.describe('on a phone on its side', () => {
     await askForDirections(page);
     await notice(page).getByRole('button', { name: 'Aceptar' }).click();
     await expect(destination(page)).toBeInViewport();
-    await page.getByPlaceholder(/^Ej\./).fill('E55');
+    await page.getByRole('searchbox', { name: /^Buscar edificio/ }).fill('E55');
     await page
       .locator('#search-panel-root')
       .getByRole('button', { name: /^E55/ })
@@ -305,7 +307,7 @@ test('a reload keeps the card that was open during the navigation', async ({
   await notice(page).getByRole('button', { name: 'Aceptar' }).click();
   await expect(destination(page)).toBeInViewport();
   await page.locator('#btn-toggle-drawer').click();
-  await page.getByPlaceholder(/^Ej\./).fill('E55');
+  await page.getByRole('searchbox', { name: /^Buscar edificio/ }).fill('E55');
   await page
     .locator('#search-panel-root')
     .getByRole('button', { name: /^E55/ })

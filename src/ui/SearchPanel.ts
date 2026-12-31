@@ -1,6 +1,6 @@
 import type { BuildingCategory, BuildingProperties } from '../types/campus';
 import { el } from './dom';
-import { createIcon } from './icon';
+import { createIcon, type IconName } from './icon';
 
 export const CATEGORY_LABELS: Record<BuildingCategory, string> = {
   aulas: 'Aulas',
@@ -10,6 +10,16 @@ export const CATEGORY_LABELS: Record<BuildingCategory, string> = {
   cafeteria: 'Cafetería',
   deportivo: 'Deportivo',
   otro: 'Otro',
+};
+
+const CATEGORY_ICONS: Record<BuildingCategory, IconName> = {
+  aulas: 'classrooms',
+  laboratorios: 'laboratory',
+  administracion: 'administration',
+  biblioteca: 'library',
+  cafeteria: 'cafeteria',
+  deportivo: 'gym',
+  otro: 'otherBuilding',
 };
 
 const CATEGORY_ORDER: Array<'all' | BuildingCategory> = [
@@ -82,10 +92,10 @@ export class SearchPanel {
   private selectedId: string | null = null;
 
   private readonly inputEl = el('input', {
-    id: 'building-search-input',
     type: 'search',
-    className: 'text-input',
-    placeholder: 'Ej. E3, Ciencias Marinas, Vicerrectoría…',
+    className:
+      'h-12 w-full appearance-none rounded-md border-2 border-strong bg-input py-0 pr-control-md pl-control-md font-body placeholder-shown:pr-3 text-body-md text-primary text-ellipsis select-text placeholder:text-secondary placeholder:opacity-100 focus:border-focus focus:outline-2 focus:-outline-offset-1 focus:outline-focus [&::-webkit-search-cancel-button]:hidden',
+    placeholder: 'Edificio, facultad o servicio',
     autocomplete: 'off',
     oninput: () => this.setQuery(this.inputEl.value.trim()),
   });
@@ -93,8 +103,9 @@ export class SearchPanel {
     'button',
     {
       type: 'button',
-      className: 'search-clear-btn hidden',
-      title: 'Limpiar búsqueda',
+      className:
+        'hidden absolute inset-y-0 right-0 my-auto grid size-control-md cursor-pointer place-items-center rounded-sm border-0 bg-transparent p-0 text-primary focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-focus',
+      title: 'Borrar búsqueda',
       onclick: () => {
         this.inputEl.value = '';
         this.setQuery('');
@@ -108,33 +119,49 @@ export class SearchPanel {
     CATEGORY_ORDER.map((cat) => [cat, this.createCategoryChip(cat)])
   );
   private readonly items = new Map<string, HTMLButtonElement>();
-  private readonly countLabelEl = el('div', { className: 'field-label' });
+  private readonly countLabelEl = el('div', {
+    className: 'text-body-sm text-secondary',
+  });
   private readonly listContainerEl = el('div', {
-    className: 'building-list custom-scroll',
+    className: 'custom-scroll flex max-h-[244px] flex-col overflow-y-auto',
   });
 
   constructor(root: HTMLElement, options: SearchPanelOptions) {
     this.options = options;
-    this.clearBtnEl.setAttribute('aria-label', 'Limpiar búsqueda');
-    this.countLabelEl.style.marginTop = '10px';
-    this.countLabelEl.style.marginBottom = '4px';
+    this.inputEl.setAttribute(
+      'aria-label',
+      'Buscar edificio, facultad o servicio'
+    );
+    this.clearBtnEl.setAttribute('aria-label', 'Borrar búsqueda');
     this.updateCategoryChips();
     root.replaceChildren(
       el(
         'div',
-        {},
+        { className: 'flex flex-col gap-1 font-body' },
         el(
-          'label',
-          { className: 'field-label', htmlFor: this.inputEl.id },
-          'Buscar edificio, facultad o servicio'
+          'div',
+          { className: 'relative' },
+          this.inputEl,
+          el(
+            'span',
+            {
+              className:
+                'pointer-events-none absolute inset-y-0 left-3 grid place-items-center [&>svg]:size-icon-md',
+            },
+            createIcon('search')
+          ),
+          this.clearBtnEl
         ),
         el(
           'div',
-          { className: 'search-box-wrap' },
-          this.inputEl,
-          this.clearBtnEl
+          {
+            // On a small screen the row reaches the edges of the panel, so a cut
+            // button hints at the rest
+            className:
+              'flex flex-wrap gap-2 py-1 compact:-mx-3 compact:scroll-px-10 compact:flex-nowrap compact:gap-1 compact:overflow-x-auto compact:px-3 compact:[scrollbar-width:none]',
+          },
+          ...this.chips.values()
         ),
-        el('div', { className: 'category-chips' }, ...this.chips.values()),
         this.countLabelEl,
         this.listContainerEl
       )
@@ -164,7 +191,7 @@ export class SearchPanel {
       'button',
       {
         type: 'button',
-        className: 'chip-btn cat-chip',
+        className: 'chip compact:px-2',
         onclick: () => {
           this.activeCategory = cat;
           this.updateCategoryChips();
@@ -182,14 +209,13 @@ export class SearchPanel {
   private updateCategoryChips(): void {
     for (const [cat, chip] of this.chips) {
       const isActive = cat === this.activeCategory;
-      chip.classList.toggle('active', isActive);
       chip.setAttribute('aria-pressed', String(isActive));
     }
   }
 
   private updateSelectedItem(): void {
     for (const [id, item] of this.items) {
-      item.classList.toggle('is-selected', id === this.selectedId);
+      item.toggleAttribute('data-selected', id === this.selectedId);
     }
   }
 
@@ -214,7 +240,7 @@ export class SearchPanel {
       this.listContainerEl.replaceChildren(
         el(
           'div',
-          { className: 'info-box' },
+          { className: 'p-2 text-body-md' },
           'No se encontraron edificios con ese criterio.'
         )
       );
@@ -229,32 +255,49 @@ export class SearchPanel {
 
   private renderItem(building: BuildingProperties): HTMLButtonElement {
     const { id, name, category } = building;
-    const title = el(
+    const text = el(
       'div',
-      {},
-      el('div', { className: 'building-item-title' }, name)
+      { className: 'min-w-0 flex-1' },
+      el(
+        'div',
+        { className: 'flex items-baseline justify-between gap-2' },
+        el(
+          'div',
+          {
+            className: 'building-item-title min-w-0 text-body-md font-semibold',
+          },
+          name
+        ),
+        el(
+          'span',
+          { className: 'shrink-0 text-label-sm text-secondary' },
+          CATEGORY_LABELS[category]
+        )
+      )
     );
     const detail = getMatchedDetail(building, this.query);
     if (detail) {
-      title.append(el('div', { className: 'building-item-detail' }, detail));
+      text.append(
+        el(
+          'div',
+          { className: 'text-body-sm text-secondary first-letter:uppercase' },
+          detail
+        )
+      );
     }
-    title.style.minWidth = '0';
     return el(
       'button',
       {
         type: 'button',
-        className: 'building-item',
+        className:
+          'building-item flex min-h-[52px] w-full shrink-0 cursor-pointer items-center gap-3 rounded-md border-0 bg-transparent px-2 py-1 text-left font-body text-primary transition-colors hover:bg-control-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus data-selected:-outline-offset-6 data-selected:bg-control-hover data-selected:inset-ring-2 data-selected:inset-ring-(--border-accent) [&>svg]:size-[28px]',
         onclick: () => {
           this.setSelectedId(id);
           this.options.onSelectBuilding(building);
         },
       },
-      title,
-      el(
-        'span',
-        { className: 'building-item-category' },
-        CATEGORY_LABELS[category]
-      )
+      createIcon(CATEGORY_ICONS[category]),
+      text
     );
   }
 }
