@@ -52,7 +52,7 @@ test('the actions of the map have drawn icons and keep their names', async ({
   await test.step('in the search and the card of a building', async () => {
     await openBuilding(page, 'E45');
     await expectDrawnIcon(
-      page.locator('#search-panel-root .search-clear-btn'),
+      page.locator('#search-panel-root').getByTitle('Limpiar búsqueda'),
       'Limpiar búsqueda'
     );
     const buttons = page
