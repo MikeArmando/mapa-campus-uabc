@@ -34,13 +34,13 @@ Función que muestra a una persona su **Ubicación propia** y resalta el **Edifi
 **Ubicación propia**:
 Lugar donde está la persona que usa el mapa. Es distinta de una **Posición**, que se comparte.
 
-## Presencia
+## Personas
 
-**Presencia**:
-Función que muestra en el mapa las **Posiciones** de las personas que comparten su ubicación.
+**Personas**:
+Función que muestra en el mapa las **Posiciones** de las personas que comparten su ubicación. En los ADR se llama "Presencia" y en el código, `presence`.
 
 **Posición**:
-Ubicación que una persona comparte en **Presencia**.
+Ubicación que una persona comparte en **Personas**.
 
 **Figura**:
 Dibujo animado que representa a una persona en el mapa.
@@ -49,16 +49,16 @@ Dibujo animado que representa a una persona en el mapa.
 Columna que representa a las personas de una misma área, en lugar de sus **Figuras**.
 
 **Perfil**:
-Panel con lo que una persona muestra de sí en **Presencia**, como su **Nota**.
+Panel con lo que una persona muestra de sí en **Personas**, como su **Nota**.
 
 **Nota**:
-Texto breve que una persona escribe en **Presencia** para los demás.
+Texto breve que una persona escribe en **Personas** para los demás.
 
 **Instantánea**:
 Conjunto de las **Posiciones** en un momento dado.
 
 **Geocerca**:
-Polígono que delimita dónde se puede compartir la ubicación en **Presencia**.
+Polígono que delimita dónde se puede compartir la ubicación en **Personas**.
 
 **Hub**:
 Punto central que recibe las **Posiciones** y distribuye las **Instantáneas**.

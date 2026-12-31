@@ -26,7 +26,7 @@ Este mapa 3D interactivo ayuda a encontrar el edificio que se necesita y a llega
 
 ## Personas en el mapa
 
-![Mapa del campus con el panel de Presencia, la figura de la persona que comparte su ubicación con su nombre, personas simuladas y burbujas que indican quién tiene una nota](docs/images/presence.png)
+![Mapa del campus con el panel de Personas, la figura de la persona que comparte su ubicación con su nombre, personas simuladas y burbujas que indican quién tiene una nota](docs/images/presence.png)
 
 ---
 
@@ -63,7 +63,7 @@ El mapa resalta el edificio destino y muestra la ubicación de la persona, que s
 
 El botón "¿Dónde estoy?" muestra la ubicación de la persona en el mapa. Así, la persona puede orientarse en el campus al ver qué edificios tiene cerca.
 
-### Presencia
+### Personas
 
 Quien inicia sesión con una cuenta institucional de la UABC puede compartir su ubicación y aparecer en el mapa como una figura animada, con una nota si lo desea. Compartir es voluntario.
 
@@ -71,14 +71,14 @@ Quien inicia sesión con una cuenta institucional de la UABC puede compartir su 
 
 ## Documentación
 
-| Documento                                                | Contenido                                                                                                                         |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md)                     | **Guía de contribución:** desarrollo local, pruebas, convenciones, flujo de trabajo y publicación del sitio.                      |
-| [`GLOSSARY.md`](GLOSSARY.md)                             | **Glosario:** términos del proyecto.                                                                                              |
-| [`docs/PRD.md`](docs/PRD.md)                             | **Requisitos del producto:** usuarios, alcance y requisitos con sus criterios de aceptación.                                      |
-| [`docs/adr/`](docs/adr/)                                 | **Decisiones de arquitectura:** cada decisión técnica con las opciones consideradas y sus consecuencias.                          |
-| [`docs/campus-data.md`](docs/campus-data.md)             | **Datos del campus:** edición y esquema de `campus.geojson`.                                                                      |
-| [`docs/platform-settings.md`](docs/platform-settings.md) | **Configuración de las plataformas:** ajustes de GitHub, Cloudflare y Google, con su efecto y su motivo, y cómo cerrar Presencia. |
+| Documento                                                | Contenido                                                                                                                                    |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md)                     | **Guía de contribución:** desarrollo local, pruebas, convenciones, flujo de trabajo y publicación del sitio.                                 |
+| [`GLOSSARY.md`](GLOSSARY.md)                             | **Glosario:** términos del proyecto.                                                                                                         |
+| [`docs/PRD.md`](docs/PRD.md)                             | **Requisitos del producto:** usuarios, alcance y requisitos con sus criterios de aceptación.                                                 |
+| [`docs/adr/`](docs/adr/)                                 | **Decisiones de arquitectura:** cada decisión técnica con las opciones consideradas y sus consecuencias.                                     |
+| [`docs/campus-data.md`](docs/campus-data.md)             | **Datos del campus:** edición y esquema de `campus.geojson`.                                                                                 |
+| [`docs/platform-settings.md`](docs/platform-settings.md) | **Configuración de las plataformas:** ajustes de GitHub, Cloudflare y Google, con su efecto y su motivo, y cómo cerrar el acceso a Personas. |
 
 ---
 
@@ -90,9 +90,9 @@ Quien inicia sesión con una cuenta institucional de la UABC puede compartir su 
 | Three.js                  | Escena 3D del campus                                        |
 | Vite                      | Servidor de desarrollo y compilación del sitio              |
 | GeoJSON                   | Datos de los edificios, los caminos peatonales y las calles |
-| Cloudflare Workers        | Publicación del sitio y hub de Presencia                    |
-| Durable Objects           | Posiciones de Presencia                                     |
-| Google con OpenID Connect | Inicio de sesión de Presencia                               |
+| Cloudflare Workers        | Publicación del sitio y hub de Personas                     |
+| Durable Objects           | Posiciones de la función Personas                           |
+| Google con OpenID Connect | Inicio de sesión en Personas                                |
 
 ---
 
