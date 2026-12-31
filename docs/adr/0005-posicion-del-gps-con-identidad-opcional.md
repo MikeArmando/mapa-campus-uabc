@@ -1,6 +1,6 @@
 # Mostrar la posición del GPS con identidad opcional
 
-Presencia muestra a cada persona en la posición que da su GPS, sin desplazarla ni agruparla por zona para ocultarla. Las figuras son anónimas y cada persona puede elegir que la suya muestre el nombre de su cuenta de Google. Toda persona con sesión iniciada ve a quienes comparten, aunque no comparta su ubicación ni esté en el campus. El GPS de un teléfono ya es impreciso: su error típico es de [4.9 m a cielo abierto](https://archive.gps.gov/systems/gps/performance/accuracy/) y aumenta cerca de edificios y árboles.
+La función Personas muestra a cada persona en la posición que da su GPS, sin desplazarla ni agruparla por zona para ocultarla. Las figuras son anónimas y cada persona puede elegir que la suya muestre el nombre de su cuenta de Google. Toda persona con sesión iniciada ve a quienes comparten, aunque no comparta su ubicación ni esté en el campus. El GPS de un teléfono ya es impreciso: su error típico es de [4.9 m a cielo abierto](https://archive.gps.gov/systems/gps/performance/accuracy/) y aumenta cerca de edificios y árboles.
 
 ## Opciones consideradas
 

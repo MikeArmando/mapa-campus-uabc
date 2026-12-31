@@ -1,6 +1,6 @@
 # Agregar las posiciones en un Durable Object de Cloudflare
 
-Si cada posición se reenvía a todas las personas conectadas, el tráfico crece con el cuadrado del número de personas. Presencia usa un hub que reúne las posiciones y envía a cada conexión una instantánea periódica, de modo que el tráfico crece de forma lineal. El hub es un único Durable Object de Cloudflare, precedido por un Worker que valida cada conexión.
+Si cada posición se reenvía a todas las personas conectadas, el tráfico crece con el cuadrado del número de personas. La función Personas usa un hub que reúne las posiciones y envía a cada conexión una instantánea periódica, de modo que el tráfico crece de forma lineal. El hub es un único Durable Object de Cloudflare, precedido por un Worker que valida cada conexión.
 
 ## Opciones consideradas
 

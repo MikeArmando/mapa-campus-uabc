@@ -32,19 +32,19 @@ Se configuran en GitHub, en Settings → General.
 
 ## Cloudflare Workers
 
-| Ajuste                         | Valor                                                              | Efecto                                                                                          | Motivo                                                                                              |
-| ------------------------------ | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Subdominio de la cuenta        | `campusuabc`                                                       | Cada Worker se publica en `https://<worker>.campusuabc.workers.dev`.                            | No depende de un campus, porque el mapa podría incluir otros.                                       |
-| Worker                         | `mapa`                                                             | El mapa y el servidor de Presencia se publican juntos en `https://mapa.campusuabc.workers.dev`. | Comparten origen, como explica el [ADR 0006](./adr/0006-inicio-de-sesion-en-el-servidor.md).        |
-| Conexión con Git               | Ninguna                                                            | Cada versión se publica a mano con `npx wrangler deploy`.                                       | El sitio cambia al [lanzar una versión](../CONTRIBUTING.md#lanzar-una-versión), no con cada fusión. |
-| Secreto `GOOGLE_CLIENT_SECRET` | El client secret del [cliente de Google](#cliente-oauth-de-google) | El Worker lo usa para completar el inicio de sesión.                                            | Es un secreto, así que no se agrega al repositorio.                                                 |
-| Secreto `SESSION_SECRET`       | Una clave generada con `openssl rand -base64 32`                   | Firma las cookies de sesión. Cambiarla invalida todas las cookies.                              | Es un secreto, así que no se agrega al repositorio.                                                 |
+| Ajuste                         | Valor                                                              | Efecto                                                                                         | Motivo                                                                                              |
+| ------------------------------ | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Subdominio de la cuenta        | `campusuabc`                                                       | Cada Worker se publica en `https://<worker>.campusuabc.workers.dev`.                           | No depende de un campus, porque el mapa podría incluir otros.                                       |
+| Worker                         | `mapa`                                                             | El mapa y el servidor de Personas se publican juntos en `https://mapa.campusuabc.workers.dev`. | Comparten origen, como explica el [ADR 0006](./adr/0006-inicio-de-sesion-en-el-servidor.md).        |
+| Conexión con Git               | Ninguna                                                            | Cada versión se publica a mano con `npx wrangler deploy`.                                      | El sitio cambia al [lanzar una versión](../CONTRIBUTING.md#lanzar-una-versión), no con cada fusión. |
+| Secreto `GOOGLE_CLIENT_SECRET` | El client secret del [cliente de Google](#cliente-oauth-de-google) | El Worker lo usa para completar el inicio de sesión.                                           | Es un secreto, así que no se agrega al repositorio.                                                 |
+| Secreto `SESSION_SECRET`       | Una clave generada con `openssl rand -base64 32`                   | Firma las cookies de sesión. Cambiarla invalida todas las cookies.                             | Es un secreto, así que no se agrega al repositorio.                                                 |
 
 Cada secreto se guarda con `npx wrangler secret put <nombre>`, que pide el valor. Si falta uno, el Worker rechaza todos los inicios de sesión.
 
 Los demás ajustes del Worker están en [`wrangler.toml`](../wrangler.toml).
 
-### Cerrar Presencia
+### Cerrar el acceso a Personas
 
 Si hay un abuso, borra la clave que firma las sesiones:
 
@@ -52,13 +52,13 @@ Si hay un abuso, borra la clave que firma las sesiones:
 npx wrangler secret delete SESSION_SECRET
 ```
 
-El Worker rechaza los inicios de sesión y las conexiones nuevas, y el mapa sigue disponible. Quien ya está conectado puede seguir en Presencia hasta que caduca su sesión. Para abrir Presencia otra vez, guarda una clave nueva.
+El Worker rechaza los inicios de sesión y las conexiones nuevas, y el mapa sigue disponible. Quien ya está conectado puede seguir en Personas hasta que caduca su sesión. Para abrir el acceso otra vez, guarda una clave nueva.
 
 ---
 
 ## Cliente OAuth de Google
 
-Se configura en Google Cloud Console. Presencia lo usa para el [inicio de sesión con Google](./adr/0006-inicio-de-sesion-en-el-servidor.md).
+Se configura en Google Cloud Console. La función Personas lo usa para el [inicio de sesión con Google](./adr/0006-inicio-de-sesion-en-el-servidor.md).
 
 | Ajuste                                | Valor                                                                                       | Efecto                                                                                | Motivo                                                                                                                              |
 | ------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
