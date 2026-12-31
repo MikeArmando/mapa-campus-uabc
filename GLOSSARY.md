@@ -37,7 +37,7 @@ Lugar donde está la persona que usa el mapa. Es distinta de una **Posición**, 
 ## Personas
 
 **Personas**:
-Función que muestra en el mapa las **Posiciones** de las personas que comparten su ubicación. En los ADR se llama "Presencia" y en el código, `presence`.
+Función que muestra en el mapa las **Posiciones** de las personas que comparten su ubicación.
 
 **Posición**:
 Ubicación que una persona comparte en **Personas**.

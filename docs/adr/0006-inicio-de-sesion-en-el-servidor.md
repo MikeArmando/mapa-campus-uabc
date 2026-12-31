@@ -1,6 +1,6 @@
 # Iniciar sesión en el servidor
 
-Presencia comprueba con Google que la cuenta es institucional, como exige el [ADR 0004](./0004-cuenta-institucional-de-google.md). Google entrega los datos de la cuenta en un ID token, que incluye el correo.
+La función Personas comprueba con Google que la cuenta es institucional, como exige el [ADR 0004](./0004-cuenta-institucional-de-google.md). Google entrega los datos de la cuenta en un ID token, que incluye el correo.
 
 El inicio de sesión ocurre en el Worker, con el [flujo de código de autorización](https://developers.google.com/identity/openid-connect/openid-connect). El Worker recibe el ID token directamente de Google, lo verifica y lo descarta junto con el correo. Después crea una sesión propia en una cookie firmada. El navegador no recibe el ID token ni el correo, así que un código malicioso en la página no puede leerlos.
 
@@ -16,7 +16,7 @@ De la cuenta, la sesión solo conserva `sub`, que distingue a cada persona, y `g
 ## Consecuencias
 
 - El Worker también verifica la firma, el emisor, el Client ID, la vigencia y el `nonce` del ID token, y el origen de cada conexión.
-- Un solo Worker sirve el mapa, el inicio de sesión y Presencia. Así, la cookie pertenece a un solo origen.
+- Un solo Worker sirve el mapa, el inicio de sesión y Personas. Así, la cookie pertenece a un solo origen.
 - El Worker usa Hono para las rutas y las [cookies firmadas](https://hono.dev/docs/helpers/cookie).
 - La cookie usa el prefijo `__Host-` y los atributos `HttpOnly`, `Secure` y `SameSite=Strict`. El código de la página no puede leerla.
 - La sesión dura una hora. Al caducar, el hub cierra la conexión y la persona debe iniciar sesión otra vez. Cerrar sesión borra la cookie del navegador, pero una copia robada sirve hasta que caduca.
