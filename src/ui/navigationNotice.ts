@@ -13,7 +13,7 @@ export function openNavigationNotice(
 ): void {
   const points = [
     isSharing
-      ? 'Compartes en Presencia: cualquier persona con cuenta de la UABC puede ver tu ubicación.'
+      ? 'Estás compartiendo: cualquier persona con cuenta de la UABC puede ver tu ubicación.'
       : 'Nadie más puede ver tu ubicación.',
     'Mantén esta página abierta mientras caminas.',
   ];

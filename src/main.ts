@@ -140,7 +140,7 @@ function setupGuidance({
           scene.focusOwnLocation();
           showToast(
             isSharing()
-              ? 'Este eres tú. Cualquier persona con cuenta de la UABC puede verte en Presencia.'
+              ? 'Este eres tú. Cualquier persona con cuenta de la UABC puede verte en el mapa.'
               : 'Este eres tú. Solo tú lo ves.'
           );
         }
@@ -397,7 +397,7 @@ async function bootstrap(): Promise<void> {
   };
   btnToggleDrawer.addEventListener('click', () => setDrawerOpen(!drawerOpen));
 
-  // Cambio de pestañas (Explorar vs Presencia)
+  // Tab switching (Explorar and Personas)
   const setActiveTab = (tab: 'explore' | 'presence'): void => {
     const isExplore = tab === 'explore';
     tabExplore.classList.toggle('active', isExplore);
