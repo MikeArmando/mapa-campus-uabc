@@ -1,3 +1,4 @@
+import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 
 const HUB_PORT = process.env.HUB_PORT ?? '8787';
@@ -36,7 +37,10 @@ export default defineConfig(({ mode }) => {
     if (!env[name]?.trim()) process.env[name] = pending;
   }
   return {
-    plugins: mode === 'production' ? [rejectPendingPrivacyData()] : [],
+    plugins: [
+      tailwindcss(),
+      ...(mode === 'production' ? [rejectPendingPrivacyData()] : []),
+    ],
     build: { rollupOptions: { input: ['index.html', 'privacidad.html'] } },
     server: {
       port: 5173,

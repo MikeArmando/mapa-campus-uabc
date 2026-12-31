@@ -88,6 +88,7 @@ Quien inicia sesión con una cuenta institucional de la UABC puede compartir su 
 | ------------------------- | ----------------------------------------------------------- |
 | TypeScript                | Lenguaje del proyecto                                       |
 | Three.js                  | Escena 3D del campus                                        |
+| Tailwind CSS              | Estilos de la interfaz                                      |
 | Vite                      | Servidor de desarrollo y compilación del sitio              |
 | GeoJSON                   | Datos de los edificios, los caminos peatonales y las calles |
 | Cloudflare Workers        | Publicación del sitio y hub de Personas                     |

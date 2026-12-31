@@ -3,8 +3,6 @@
   --glass-border: #2c233d;
   --glass-shadow:
     0 6px 0 rgba(38, 30, 53, 0.18), 0 14px 32px rgba(38, 30, 53, 0.14);
-  --text-primary: #261e35;
-  --text-secondary: #625673;
   --accent: #ff7058;
   --accent-dark: #d9523b;
   --teal: #1d9a78;
@@ -25,8 +23,6 @@ body.night-ui {
   --glass-border: #8c9eff;
   --glass-shadow:
     0 6px 0 rgba(10, 9, 24, 0.45), 0 16px 38px rgba(7, 8, 22, 0.5);
-  --text-primary: #fff8eb;
-  --text-secondary: #b9c0e0;
   --accent: #ff8e6e;
   --accent-dark: #e66b4c;
   --teal: #4ee1b3;
@@ -59,6 +55,7 @@ body {
     -apple-system,
     BlinkMacSystemFont,
     sans-serif;
+  line-height: normal;
   background: #b8e1ff;
   color: var(--text-primary);
   user-select: none;
