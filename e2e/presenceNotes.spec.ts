@@ -86,6 +86,26 @@ test('a person reads and reports the note of another figure', async ({
   await expect(author.getByRole('button', { name: 'Leer nota' })).toBeVisible();
 });
 
+test('the note bubbles over a figure and a building stay visible', async ({
+  browser,
+}) => {
+  const outside = await share(browser, 'ana@uabc.edu.mx', PLAZA, drawRarely);
+  const inside = await share(browser, 'eva@uabc.edu.mx', LIBRARY, drawRarely);
+  for (const author of [outside, inside]) {
+    await author.getByLabel('Tu nota').fill('Hola');
+    await author.getByRole('button', { name: 'Publicar nota' }).click();
+  }
+
+  const reader = await share(browser, 'reader@uabc.edu.mx', SOUTH);
+  const bubbles = reader.getByText('📝').filter({ visible: true });
+  await expect(bubbles).toHaveCount(2);
+  // Long enough to notice a bubble that comes and goes
+  for (let second = 0; second < 10; second++) {
+    await reader.waitForTimeout(1000);
+    expect(await bubbles.count()).toBe(2);
+  }
+});
+
 test('an open note closes when its author stops sharing', async ({
   browser,
 }) => {
