@@ -1,5 +1,6 @@
 import { ANONYMOUS_LABEL, personLabel, type Person } from '../scene/person';
 import { el } from './dom';
+import { createIcon } from './icon';
 
 export interface PersonCardOptions {
   /** Null once the person is no longer on the map. */
@@ -51,7 +52,7 @@ export class PersonCard {
     const closeButton = el(
       'button',
       { type: 'button', className: 'icon-btn', onclick: () => this.close() },
-      '✕'
+      createIcon('close')
     );
     closeButton.setAttribute('aria-label', 'Cerrar perfil');
     const card = el(
@@ -77,7 +78,8 @@ export class PersonCard {
             className: 'report-note',
             onclick: () => this.options.onReport(note.id),
           },
-          '🚩 Reportar nota'
+          createIcon('report'),
+          'Reportar nota'
         )
       );
     }

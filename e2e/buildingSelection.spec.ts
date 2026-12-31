@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const panel = (page: Page) => page.locator('#control-drawer');
 const results = (page: Page) =>
@@ -124,6 +124,16 @@ test.describe('on a phone on its side', () => {
         ratio: 1,
       });
     }
+
+    // The close button marks the edge of the content
+    const rightEdge = async (button: Locator): Promise<number> => {
+      const { x, width } = (await button.boundingBox())!;
+      return x + width;
+    };
+    const centerButton = card(page).getByRole('button', { name: 'Centrar' });
+    expect(await rightEdge(centerButton)).toBeLessThanOrEqual(
+      (await rightEdge(closeButton)) + 0.5
+    );
   });
 });
 
