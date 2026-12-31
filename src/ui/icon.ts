@@ -190,6 +190,7 @@ const DRAWINGS = {
 
 /** From Lucide (ISC license), on a grid of 24. */
 const CONTROLS = {
+  back: line('m12 19-7-7 7-7') + line('M19 12H5'),
   close: line('M18 6 6 18') + line('m6 6 12 12'),
   fold: line('m6 9 6 6 6-6'),
 };

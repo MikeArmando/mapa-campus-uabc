@@ -19,8 +19,11 @@ Construcción que aparece en el mapa solo como referencia visual. No es un **Edi
 **Categoría**:
 Uso principal de un **Edificio**, por ejemplo aulas o biblioteca.
 
+**Panel**:
+Recuadro sobre el mapa que muestra un paso a la vez: la búsqueda, una **Ficha**, la **Navegación**, **Personas** o un **Perfil**.
+
 **Ficha**:
-Panel con los datos de un **Edificio**.
+Paso del **Panel** con los datos de un **Edificio**.
 
 **Vehículo**:
 Dibujo decorativo de un carro, una camioneta o un autobús en movimiento.
@@ -49,7 +52,7 @@ Dibujo animado que representa a una persona en el mapa.
 Columna que representa a las personas de una misma área, en lugar de sus **Figuras**.
 
 **Perfil**:
-Panel con lo que una persona muestra de sí en **Personas**, como su **Nota**.
+Paso del **Panel** con lo que una persona muestra de sí en **Personas**, como su **Nota**.
 
 **Nota**:
 Texto breve que una persona escribe en **Personas** para los demás.

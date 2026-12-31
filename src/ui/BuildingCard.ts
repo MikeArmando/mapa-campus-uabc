@@ -1,8 +1,10 @@
 import type { BuildingProperties } from '../types/campus';
+import { el } from './dom';
 import { createIcon } from './icon';
 import { CATEGORY_LABELS } from './SearchPanel';
 
 export interface BuildingCardOptions {
+  onBack: () => void;
   onClose: () => void;
   onCopyLink: (url: string) => void;
   onFocusBuilding?: (id: string) => void;
@@ -51,25 +53,23 @@ export class BuildingCard {
     this.options = options;
   }
 
-  public show(building: BuildingProperties | null): void {
-    this.root.innerHTML = '';
-
-    if (!building) {
-      return;
-    }
-
+  public show(
+    building: BuildingProperties,
+    { hasBackButton }: { hasBackButton: boolean }
+  ): void {
     const card = document.createElement('article');
-    card.className = 'glass-panel building-card fade-in-up';
+    card.className = 'building-card';
     card.setAttribute('aria-label', `Detalles de ${building.name}`);
 
     const head = document.createElement('div');
     head.className = 'building-card-head';
 
     const titleWrap = document.createElement('div');
-    titleWrap.style.minWidth = '0';
+    titleWrap.className = 'building-card-heading';
 
     const title = document.createElement('h2');
     title.className = 'brand-font building-card-title';
+    title.tabIndex = -1;
     title.textContent = building.name;
 
     const sub = document.createElement('div');
@@ -84,12 +84,10 @@ export class BuildingCard {
     closeBtn.title = 'Cerrar ficha';
     closeBtn.setAttribute('aria-label', 'Cerrar ficha del edificio');
     closeBtn.append(createIcon('close'));
-    closeBtn.addEventListener('click', () => {
-      this.show(null);
-      this.options.onClose();
-    });
+    closeBtn.addEventListener('click', () => this.options.onClose());
 
     head.append(titleWrap, closeBtn);
+    if (hasBackButton) head.prepend(this.createBackButton());
 
     const body = document.createElement('div');
     body.className = 'building-card-body custom-scroll';
@@ -146,6 +144,22 @@ export class BuildingCard {
     footer.className = 'building-card-footer';
     footer.append(navigateBtn, actions);
     card.append(head, body, footer);
-    this.root.appendChild(card);
+    this.root.replaceChildren(card);
+  }
+
+  private createBackButton(): HTMLButtonElement {
+    const label = 'Volver a los resultados';
+    const button = el(
+      'button',
+      {
+        type: 'button',
+        className: 'icon-btn',
+        title: label,
+        onclick: () => this.options.onBack(),
+      },
+      createIcon('back')
+    );
+    button.setAttribute('aria-label', label);
+    return button;
   }
 }

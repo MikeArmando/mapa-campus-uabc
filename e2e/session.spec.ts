@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { peopleButton, waitForBuildings } from './panel';
 import { openPresence, signIn } from './sharing';
 
 const EMAIL = 'ana@uabc.edu.mx';
@@ -133,29 +134,31 @@ test('the header counts people only while the person is connected', async ({
     socket.connectToServer();
     dropConnection = () => socket.close({ code: 1011 });
   });
-  const header = page.locator('#map-header');
-  const count = header.getByText(/personas? compartiendo/);
+  const people = peopleButton(page);
+  const close = page.getByRole('button', { name: 'Cerrar Personas' });
   await page.goto('/');
-  await openPresence(page);
-  await expect(header).toContainText('edificios');
-  await expect(count).toBeHidden();
+  await waitForBuildings(page);
+  await expect(people).toHaveText('Personas');
 
   await signIn(page, EMAIL);
-  await expect(count).toBeVisible();
+  await expectConnected(page);
+  await close.click();
+  await expect(people).toBeVisible();
+  await expect(people).toHaveText(/Personas · \d+/);
 
   await test.step('it hides when the connection is lost', async () => {
     isServerDown = true;
     await dropConnection();
-    await expect(count).toBeHidden();
+    await expect(people).toHaveText('Personas');
     isServerDown = false;
   });
 
   await test.step('it returns after a reload and hides on sign-out', async () => {
     await page.reload();
+    await expect(people).toHaveText(/Personas · \d+/);
     await openPresence(page);
-    await expect(count).toBeVisible();
     await page.getByRole('button', { name: 'Salir' }).click();
-    await expect(count).toBeHidden();
+    await close.click();
+    await expect(people).toHaveText('Personas');
   });
-  await expect(header).toContainText('edificios');
 });

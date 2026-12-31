@@ -1,5 +1,6 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { drawRarely, startSharing } from './sharing';
+import { expect, test, type Locator } from '@playwright/test';
+import { chooseBuilding, peopleButton } from './panel';
+import { drawRarely, openPresence, startSharing } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/u;
@@ -14,14 +15,6 @@ async function expectDrawnIcon(button: Locator, name: string): Promise<void> {
   await expect(icon).toHaveAttribute('aria-hidden', 'true');
 }
 
-async function openBuilding(page: Page, name: string): Promise<void> {
-  await page.getByRole('searchbox', { name: /^Buscar edificio/ }).fill(name);
-  await page
-    .locator('#search-panel-root')
-    .getByRole('button', { name: new RegExp(`^${name}`) })
-    .click();
-}
-
 test('the actions of the map have drawn icons and keep their names', async ({
   page,
 }) => {
@@ -29,8 +22,7 @@ test('the actions of the map have drawn icons and keep their names', async ({
   const toolbar = page.getByRole('toolbar');
 
   await test.step('in the panel', async () => {
-    await expectDrawnIcon(page.locator('#tab-explore'), 'Explorar');
-    await expectDrawnIcon(page.locator('#tab-presence'), 'Personas');
+    await expectDrawnIcon(peopleButton(page), 'Personas');
     await expectDrawnIcon(
       page.locator('#btn-toggle-drawer'),
       'Mostrar u ocultar panel'
@@ -50,19 +42,21 @@ test('the actions of the map have drawn icons and keep their names', async ({
   });
 
   await test.step('in the search and the card of a building', async () => {
-    await openBuilding(page, 'E45');
+    await page.getByRole('searchbox', { name: /^Buscar edificio/ }).fill('E45');
     await expectDrawnIcon(
       page.locator('#search-panel-root').getByTitle('Borrar búsqueda'),
       'Borrar búsqueda'
     );
+    await chooseBuilding(page, 'E45');
     const buttons = page
       .getByRole('article', { name: 'Detalles de E45' })
       .getByRole('button');
-    await expect(buttons).toHaveCount(4);
-    await expectDrawnIcon(buttons.nth(0), 'Cerrar ficha del edificio');
-    await expectDrawnIcon(buttons.nth(1), 'Cómo llegar');
-    await expectDrawnIcon(buttons.nth(2), 'Copiar enlace directo');
-    await expectDrawnIcon(buttons.nth(3), 'Centrar');
+    await expect(buttons).toHaveCount(5);
+    await expectDrawnIcon(buttons.nth(0), 'Volver a los resultados');
+    await expectDrawnIcon(buttons.nth(1), 'Cerrar ficha del edificio');
+    await expectDrawnIcon(buttons.nth(2), 'Cómo llegar');
+    await expectDrawnIcon(buttons.nth(3), 'Copiar enlace directo');
+    await expectDrawnIcon(buttons.nth(4), 'Centrar');
   });
 
   await test.step('during the navigation', async () => {
@@ -122,6 +116,8 @@ test('the notes have drawn icons', async ({ browser, page, request }) => {
   await expect(page.locator('body')).not.toHaveText(EMOJI);
 
   await page.getByRole('button', { name: 'Detener' }).click();
+  await profile.getByRole('button', { name: 'Cerrar perfil' }).click();
+  await openPresence(page);
   await expectDrawnIcon(
     page.getByRole('button', { name: 'Compartir ubicación' }),
     'Compartir ubicación'

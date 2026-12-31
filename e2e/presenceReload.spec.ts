@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { peopleButton, waitForBuildings } from './panel';
 import { drawRarely, openPresence, signIn, startSharing } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
@@ -27,8 +28,8 @@ async function publishNote(page: Page): Promise<void> {
 /** Waits for the moment when sharing would go on. */
 async function reloadConnected(page: Page): Promise<void> {
   await page.reload();
-  await expect(page.locator('#stat-buildings')).not.toHaveText('0 edificios');
-  await expect(page.locator('#stat-people')).toBeVisible();
+  await waitForBuildings(page);
+  await expect(peopleButton(page)).toHaveText(/\d/);
   await openPresence(page);
 }
 
@@ -95,7 +96,7 @@ test('a person can stop sharing before the connection returns', async ({
   await stop(page).click();
 
   isServerDown = false;
-  await expect(page.locator('#stat-people')).toBeVisible();
+  await expect(peopleButton(page)).toHaveText(/\d/);
   await expect(stop(page)).toBeHidden();
 });
 
@@ -114,7 +115,7 @@ test('what a person turns off while the map loads stays off', async ({
   await locate.click();
 
   await loadMap();
-  await expect(page.locator('#stat-buildings')).not.toHaveText('0 edificios');
+  await waitForBuildings(page);
   await expect(stop(page)).toBeHidden();
   await expect(locate).toHaveAttribute('aria-pressed', 'false');
 });

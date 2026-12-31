@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { BUILD_URL } from '../playwright.config';
+import { waitForBuildings } from './panel';
 
 // The browser only restores a page from its back/forward cache, which Playwright
 // turns off and the WebSocket of the development server prevents
@@ -18,7 +19,7 @@ test('the map is still there after leaving and pressing Back', async ({
   });
   await page.goto('/');
   const map = page.locator('#canvas-container canvas');
-  await expect(page.locator('#stat-buildings')).not.toHaveText('0 edificios');
+  await waitForBuildings(page);
   await expect(map).toBeVisible();
 
   await page.goto('/data/campus.geojson');

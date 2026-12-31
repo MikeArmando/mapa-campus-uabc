@@ -5,6 +5,7 @@ import { createIcon } from './icon';
 export interface NavigationPanelOptions {
   onCenter: () => void;
   onShowDestination: () => void;
+  onSearch: () => void;
   onStop: () => void;
 }
 
@@ -24,8 +25,8 @@ export function getDestinationDetail({
 
 /** Names the destination while the map highlights it. On a phone it can fold. */
 export class NavigationPanel {
-  private readonly root: HTMLElement;
   private readonly title = el('h2', {
+    tabIndex: -1,
     className: 'brand-font building-card-title',
   });
   private readonly detail = el('p', { className: 'navigation-detail' });
@@ -42,9 +43,8 @@ export class NavigationPanel {
 
   constructor(
     root: HTMLElement,
-    { onCenter, onShowDestination, onStop }: NavigationPanelOptions
+    { onCenter, onShowDestination, onSearch, onStop }: NavigationPanelOptions
   ) {
-    this.root = root;
     const centerBtn = el(
       'button',
       { type: 'button', className: 'btn-secondary', onclick: onCenter },
@@ -61,6 +61,11 @@ export class NavigationPanel {
       createIcon('destination'),
       'Ver destino'
     );
+    const searchBtn = el(
+      'button',
+      { type: 'button', className: 'btn-secondary', onclick: onSearch },
+      'Buscar otro edificio'
+    );
     const stopBtn = el(
       'button',
       { type: 'button', className: 'btn-primary btn-danger', onclick: onStop },
@@ -71,17 +76,19 @@ export class NavigationPanel {
       { id: 'navigation-options', className: 'navigation-options' },
       this.detail,
       el('div', { className: 'building-actions' }, centerBtn, destinationBtn),
-      el('div', { className: 'building-actions' }, stopBtn)
+      el('div', { className: 'building-actions' }, searchBtn, stopBtn)
     );
     this.toggleBtn.setAttribute('aria-label', 'Opciones de navegación');
     this.toggleBtn.setAttribute('aria-controls', options.id);
     this.panel = el(
       'section',
-      { className: 'glass-panel building-card navigation-panel fade-in-up' },
+      { className: 'building-card navigation-panel' },
       el('div', { className: 'navigation-head' }, this.title, this.toggleBtn),
       options
     );
     this.panel.setAttribute('aria-label', 'Navegación');
+    this.setFolded(false);
+    root.replaceChildren(this.panel);
   }
 
   show(building: BuildingProperties): void {
@@ -89,8 +96,6 @@ export class NavigationPanel {
     this.title.textContent = `Hacia ${building.name}`;
     this.detail.textContent = detail;
     this.detail.hidden = !detail;
-    this.setFolded(false);
-    this.root.replaceChildren(this.panel);
   }
 
   /** The style applies it only on a phone, where the panel spans the screen. */
@@ -98,8 +103,8 @@ export class NavigationPanel {
     this.setFolded(true);
   }
 
-  hide(): void {
-    this.root.replaceChildren();
+  unfold(): void {
+    this.setFolded(false);
   }
 
   private isFolded(): boolean {

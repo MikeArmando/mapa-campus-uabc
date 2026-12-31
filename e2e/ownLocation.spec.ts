@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { peopleButton, waitForBuildings } from './panel';
 import { startSharing } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
@@ -24,7 +25,7 @@ const message = (page: Page) => page.locator('#toast-box');
 
 async function openMap(page: Page): Promise<void> {
   await page.goto('/');
-  await expect(page.locator('#stat-buildings')).not.toHaveText('0 edificios');
+  await waitForBuildings(page);
 }
 
 async function expectCentered(page: Page): Promise<void> {
@@ -70,7 +71,7 @@ test('a reload keeps the own location on until the person turns it off', async (
   await locateButton(page).click();
   await expect(ownFigure(page)).toBeHidden();
   await page.reload();
-  await expect(page.locator('#stat-buildings')).not.toHaveText('0 edificios');
+  await waitForBuildings(page);
   await expect(locateButton(page)).toHaveAttribute('aria-pressed', 'false');
   await expect(ownFigure(page)).toBeHidden();
 });
@@ -201,7 +202,5 @@ test('a person who already sees their own figure can share it in Presence', asyn
 
   await page.locator('#btn-toggle-drawer').click();
   await startSharing(page);
-  await expect(page.locator('#stat-people')).toHaveText(
-    '1 persona compartiendo'
-  );
+  await expect(peopleButton(page)).toHaveText('Personas · 1');
 });

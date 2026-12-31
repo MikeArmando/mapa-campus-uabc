@@ -1,10 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { card, panel, results } from './panel';
 
-const panel = (page: Page) => page.locator('#control-drawer');
-const results = (page: Page) =>
-  page.locator('#search-panel-root .building-item');
-const card = (page: Page) =>
-  page.getByRole('article', { name: /^Detalles de/ });
+/** The panel leaves the lower half of the screen to the map. */
+async function expectMapUncovered(page: Page): Promise<void> {
+  await expect(results(page).first()).toBeHidden();
+  const { y, height } = (await panel(page).boundingBox())!;
+  expect(y + height).toBeLessThan(page.viewportSize()!.height / 2);
+}
 
 async function chooseCafeteria(page: Page): Promise<void> {
   await page.goto('/');
@@ -21,8 +23,7 @@ test('choosing with the keyboard keeps the focus', async ({ page }) => {
   await expect(category).toBeFocused();
 
   await results(page).press('Enter');
-  await expect(card(page)).toBeVisible();
-  await expect(results(page)).toBeFocused();
+  await expect(card(page).getByRole('heading')).toBeFocused();
 });
 
 test('a result shows the name of the building once', async ({ page }) => {
@@ -76,7 +77,7 @@ test.describe('on a phone', () => {
     page,
   }) => {
     await chooseCafeteria(page);
-    await expect(panel(page)).toBeHidden();
+    await expectMapUncovered(page);
   });
 
   test('a direct link to a building opens with the map uncovered', async ({
@@ -84,15 +85,13 @@ test.describe('on a phone', () => {
   }) => {
     await page.goto('/?building=b-42');
     await expect(card(page)).toBeVisible();
-    await expect(panel(page)).toBeHidden();
+    await expectMapUncovered(page);
   });
 
-  test('the category is still applied when the panel is reopened', async ({
-    page,
-  }) => {
+  test('the category is still applied after going back', async ({ page }) => {
     await chooseCafeteria(page);
-    await page.getByTitle('Mostrar u ocultar panel').click();
-    await expect(panel(page)).toBeVisible();
+    await page.getByRole('button', { name: 'Volver a los resultados' }).click();
+    await expect(results(page)).toBeVisible();
     await expect(results(page)).toHaveCount(1);
     await expect(results(page)).toContainText('Cafetería');
   });
@@ -124,7 +123,7 @@ test.describe('on a small phone', () => {
   test.use({ viewport: { width: 375, height: 667 } });
 
   // E55 has one of the longest cards
-  test('the chosen building is above its card', async ({ page }) => {
+  test('the chosen building is below its card', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('searchbox', { name: /^Buscar edificio/ }).fill('E55');
     await results(page).first().click();
@@ -137,7 +136,7 @@ test.describe('on a small phone', () => {
         card(page).boundingBox(),
       ]);
       if (!labelBox || !cardBox) return null;
-      return cardBox.y - (labelBox.y + labelBox.height);
+      return labelBox.y - (cardBox.y + cardBox.height);
     };
     await expect.poll(gap).toBeGreaterThan(40);
   });
@@ -173,11 +172,4 @@ test.describe('on a phone on its side', () => {
       (await rightEdge(closeButton)) + 0.5
     );
   });
-});
-
-test('choosing a building on a desktop keeps the panel open', async ({
-  page,
-}) => {
-  await chooseCafeteria(page);
-  await expect(panel(page)).toBeVisible();
 });

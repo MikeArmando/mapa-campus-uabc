@@ -8,7 +8,7 @@ import type {
 import type { SharingState } from '../services/reloadState';
 import type { AuthSession } from '../types/campus';
 import { openConsentModal } from './consentModal';
-import { el } from './dom';
+import { el, renderKeepingFocus } from './dom';
 import { createGoogleSignInLink } from './googleSignInLink';
 import { createIcon } from './icon';
 import { openPrivacyNotice } from './privacyNotice';
@@ -232,18 +232,14 @@ export class PresenceControls {
   }
 
   private render(): void {
-    const focused = document.activeElement;
     this.updateConnectionText();
     this.updateFeedbackBox();
     this.updateStatus();
-    this.root.replaceChildren(
+    renderKeepingFocus(this.root, () =>
       this.session
         ? this.renderSignedInBlock(this.session)
         : this.renderAuthBlock()
     );
-    if (focused instanceof HTMLElement && this.root.contains(focused)) {
-      focused.focus({ preventScroll: true });
-    }
   }
 
   private renderAuthBlock(): HTMLElement {

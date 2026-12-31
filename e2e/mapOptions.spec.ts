@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { card, panel, waitForBuildings } from './panel';
 
 const toolbar = (page: Page) => page.getByRole('toolbar');
 const button = (page: Page, name: string) =>
@@ -8,8 +9,6 @@ const menuButton = (page: Page) => button(page, 'Opciones del mapa');
 const labelsToggle = (page: Page) => button(page, 'Etiquetas');
 const lightModeToggle = (page: Page) => button(page, 'Modo ligero');
 const resetButton = (page: Page) => button(page, 'Restablecer cámara');
-const card = (page: Page) =>
-  page.getByRole('article', { name: /^Detalles de/ });
 
 async function expectApart(a: Locator, b: Locator): Promise<void> {
   await expect(async () => {
@@ -78,15 +77,14 @@ for (const [name, viewport] of Object.entries({
     test('the controls do not cover each other', async ({ page }) => {
       await page.goto('/');
       const attribution = page.getByRole('contentinfo');
-      const panel = page.locator('#control-drawer');
-      await expect(panel).toBeVisible();
+      await waitForBuildings(page);
       await expectApart(toolbar(page), attribution);
-      await expectApart(toolbar(page), panel);
+      await expectApart(toolbar(page), panel(page));
 
       await page.goto('/?building=b-42');
       await expect(card(page)).toBeVisible();
-      await expectApart(toolbar(page), card(page));
-      await expectApart(attribution, card(page));
+      await expectApart(toolbar(page), panel(page));
+      await expectApart(attribution, panel(page));
 
       await menuButton(page).click();
       await resetButton(page).click({ trial: true });

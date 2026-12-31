@@ -298,8 +298,6 @@ body.night-ui {
 }
 
 /* The same limits that `style.css` and `main.ts` use */
-@custom-variant low (@media (max-height: 500px));
-@custom-variant phone (@media (max-width: 768px));
 @custom-variant compact {
   @media (max-width: 768px), (max-height: 500px) {
     @slot;
@@ -311,13 +309,12 @@ body.night-ui {
   @apply rounded-lg border-2 border-outline bg-surface shadow-lg backdrop-blur-[14px];
 }
 
-/* A filter or a tab: 36 px tall, with a touch area of 44 px. */
+/* A filter or a small button: 36 px tall, with a touch area of 44 px. */
 @utility chip {
   @apply relative flex h-control-sm shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full border border-default bg-control px-3 py-0 font-body text-label-md whitespace-nowrap text-primary transition-colors;
   @apply after:absolute after:inset-x-0 after:-inset-y-[5px];
   @apply hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
   @apply aria-pressed:border-transparent aria-pressed:bg-accent-default aria-pressed:text-on-accent;
-  @apply aria-selected:border-transparent aria-selected:bg-accent-default aria-selected:text-on-accent;
 }
 
 @layer base {

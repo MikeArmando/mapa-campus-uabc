@@ -1,4 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
+import {
+  card,
+  chooseBuilding,
+  guide,
+  returnStrip,
+  searchFromGuide,
+  waitForBuildings,
+} from './panel';
 import { startSharing } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
@@ -10,19 +18,12 @@ test.use({
 });
 
 const notice = (page: Page) => page.getByRole('dialog');
-const guide = (page: Page) => page.getByRole('region', { name: 'Navegación' });
 const ownFigure = (page: Page) => page.getByText('Tú', { exact: true });
 const destination = (page: Page) =>
   page.locator('.is-destination', { hasText: /^E45$/ });
 
 async function askForDirections(page: Page, building = 'E45'): Promise<void> {
-  await page
-    .getByRole('searchbox', { name: /^Buscar edificio/ })
-    .fill(building);
-  await page
-    .locator('#search-panel-root')
-    .getByRole('button', { name: new RegExp(`^${building}`) })
-    .click();
+  await chooseBuilding(page, building);
   await page.getByRole('button', { name: 'Cómo llegar' }).click();
 }
 
@@ -104,17 +105,9 @@ test('the destination stays marked while the person uses the map', async ({
   });
 
   await test.step('after looking at another building', async () => {
-    await page.locator('#btn-toggle-drawer').click();
-    await page.getByRole('searchbox', { name: /^Buscar edificio/ }).fill('E55');
-    await page
-      .locator('#search-panel-root')
-      .getByRole('button', { name: /^E55/ })
-      .click();
+    await searchFromGuide(page);
+    await chooseBuilding(page, 'E55');
     await page.getByRole('button', { name: 'Cerrar ficha' }).click();
-    await page.locator('#btn-toggle-drawer').click();
-    await guide(page)
-      .getByRole('button', { name: 'Opciones de navegación' })
-      .click();
     await guide(page).getByRole('button', { name: 'Ver destino' }).click();
     await expect(destination(page)).toBeInViewport();
     await expect(ownFigure(page)).toBeInViewport();
@@ -141,7 +134,7 @@ test('the guide folds to uncover the map', async ({ page }) => {
   });
 
   await test.step('after touching the map', async () => {
-    await page.mouse.click(30, 200);
+    await page.mouse.click(30, 300);
     await expect(stopButton).toBeHidden();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(guide(page)).toContainText('Hacia E45');
@@ -169,7 +162,6 @@ test('the guide shows what the destination has, if known', async ({ page }) => {
   await expect(guide(page)).toContainText('Laboratorios de cómputo LD1 a LD5');
   await guide(page).getByRole('button', { name: 'Terminar' }).click();
 
-  await page.locator('#btn-toggle-drawer').click();
   await askForDirections(page, 'E11');
   await notice(page).getByRole('button', { name: 'Aceptar' }).click();
   await expect(guide(page)).toContainText('Hacia E11');
@@ -194,40 +186,37 @@ test.describe('on a phone on its side', () => {
   });
 
   // E55 has one of the longest cards
-  test('the guide stays on the screen above a long card', async ({ page }) => {
+  test('the way back to the guide stays above a long card', async ({
+    page,
+  }) => {
     await page.goto('/');
     await askForDirections(page);
     await notice(page).getByRole('button', { name: 'Aceptar' }).click();
     await expect(destination(page)).toBeInViewport();
-    await page.getByRole('searchbox', { name: /^Buscar edificio/ }).fill('E55');
-    await page
-      .locator('#search-panel-root')
-      .getByRole('button', { name: /^E55/ })
-      .click();
-    const card = page.getByRole('article', { name: 'Detalles de E55' });
-    await expect(guide(page)).toBeInViewport({ ratio: 1 });
-    await expect(card).toBeInViewport({ ratio: 1 });
+    await searchFromGuide(page);
+    await chooseBuilding(page, 'E55');
+    await expect(returnStrip(page)).toBeInViewport({ ratio: 1 });
+    await expect(card(page)).toBeInViewport({ ratio: 1 });
 
     await test.step('the details scroll and the buttons stay', async () => {
-      const services = card.getByText(/^Coordinación de Arquitectura/);
+      // Not enough for the whole card
+      await page.setViewportSize({ width: 844, height: 350 });
+      const services = card(page).getByText(/^Coordinación de Arquitectura/);
       await expect(services).not.toBeInViewport({ ratio: 1 });
       await services.hover();
       await page.mouse.wheel(0, 500);
-      await expect(services).toBeInViewport({ ratio: 1 });
-      await expect(card.getByRole('button')).toHaveCount(4);
-      for (const button of await card.getByRole('button').all()) {
+      // The scroll moves by whole pixels, and the text ends between two
+      await expect(services).toBeInViewport({ ratio: 0.98 });
+      await expect(card(page).getByRole('button')).toHaveCount(5);
+      for (const button of await card(page).getByRole('button').all()) {
         await expect(button).toBeInViewport({ ratio: 1 });
       }
     });
 
-    await test.step('the card gives its place to the open guide', async () => {
-      const toggle = guide(page).getByRole('button', {
-        name: 'Opciones de navegación',
-      });
-      await toggle.click();
-      await expect(card).toBeHidden();
-      await toggle.click();
-      await expect(card).toBeInViewport({ ratio: 1 });
+    await test.step('the card gives its place to the guide', async () => {
+      await returnStrip(page).click();
+      await expect(card(page)).toBeHidden();
+      await expect(guide(page)).toBeInViewport({ ratio: 1 });
     });
   });
 });
@@ -258,6 +247,7 @@ test.describe('on a desktop', () => {
     await expect(guide(page).getByRole('button')).toHaveText([
       'Centrar en mí',
       'Ver destino',
+      'Buscar otro edificio',
       'Terminar',
     ]);
     await expect(
@@ -306,21 +296,15 @@ test('a reload keeps the card that was open during the navigation', async ({
   await askForDirections(page);
   await notice(page).getByRole('button', { name: 'Aceptar' }).click();
   await expect(destination(page)).toBeInViewport();
-  await page.locator('#btn-toggle-drawer').click();
-  await page.getByRole('searchbox', { name: /^Buscar edificio/ }).fill('E55');
-  await page
-    .locator('#search-panel-root')
-    .getByRole('button', { name: /^E55/ })
-    .click();
+  await searchFromGuide(page);
+  await chooseBuilding(page, 'E55');
 
   await page.reload();
-  await expect(guide(page)).toContainText('Hacia E45');
+  await expect(returnStrip(page)).toContainText('E45');
   await expect(
     page.getByRole('article', { name: 'Detalles de E55' })
   ).toBeInViewport({ ratio: 1 });
-  await expect(
-    guide(page).getByRole('button', { name: 'Terminar' })
-  ).toBeHidden();
+  await expect(guide(page)).toBeHidden();
 });
 
 test('a stopped navigation does not come back after a reload', async ({
@@ -332,7 +316,7 @@ test('a stopped navigation does not come back after a reload', async ({
   await guide(page).getByRole('button', { name: 'Terminar' }).click();
 
   await page.reload();
-  await expect(page.locator('#stat-buildings')).not.toHaveText('0 edificios');
+  await waitForBuildings(page);
   await expect(guide(page)).toBeHidden();
   await expect(destination(page)).toBeHidden();
   await expect(ownFigure(page)).toBeHidden();
@@ -351,9 +335,7 @@ test('the navigation does not appear in another tab', async ({
   await page.goto('/privacidad.html');
   const otherTab = await context.newPage();
   await otherTab.goto('/');
-  await expect(otherTab.locator('#stat-buildings')).not.toHaveText(
-    '0 edificios'
-  );
+  await waitForBuildings(otherTab);
   await expect(guide(otherTab)).toBeHidden();
   await expect(destination(otherTab)).toBeHidden();
 });
@@ -378,7 +360,7 @@ test('without the permission, a reload explains it and ends the navigation', asy
   await expect(page.locator('#toast-box')).toContainText(
     'Falta el permiso de ubicación'
   );
-  await expect(page.locator('#stat-buildings')).not.toHaveText('0 edificios');
+  await waitForBuildings(page);
   await expect(guide(page)).toBeHidden();
   await expect(destination(page)).toBeHidden();
 });
@@ -440,7 +422,7 @@ test('the notice warns a person who already shares in Presence', async ({
 }) => {
   await page.goto('/');
   await startSharing(page);
-  await page.getByRole('tab', { name: 'Explorar' }).click();
+  await page.getByRole('button', { name: 'Cerrar Personas' }).click();
   await askForDirections(page);
   await expect(notice(page)).toContainText(
     'cualquier persona con cuenta de la UABC puede ver tu ubicación'

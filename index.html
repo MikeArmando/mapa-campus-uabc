@@ -26,90 +26,126 @@
     <!-- Viñeta suave estilo papel de cuento -->
     <div id="storybook-vignette"></div>
 
-    <!-- Barra superior izquierda y panel colapsable -->
-    <aside class="ui-sidebar" aria-label="Controles del mapa">
-      <header
-        id="map-header"
-        class="pointer-events-auto panel flex items-center justify-between gap-2 py-2 pr-2 pl-4 font-body"
-      >
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <span
-              class="pulse-dot size-3 shrink-0 rounded-full border-2 border-action bg-accent-default"
-              aria-hidden="true"
-            ></span>
-            <h1 class="m-0 truncate font-heading text-heading-sm">
-              Mapa Campus UABC
-            </h1>
-          </div>
-          <div class="flex flex-wrap gap-x-1 text-label-sm text-secondary">
-            <span id="stat-buildings">0 edificios</span>
-            <span id="stat-people-slot" class="hidden flex gap-1">
-              <span aria-hidden="true">•</span>
-              <span id="stat-people"></span>
-            </span>
-          </div>
-        </div>
-
-        <button
-          id="btn-toggle-drawer"
-          type="button"
-          class="grid size-control-md shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-primary transition-colors hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-focus [&>svg]:transition-transform not-aria-expanded:[&>svg]:-rotate-90"
-          title="Mostrar u ocultar panel"
-          aria-expanded="true"
-          aria-controls="control-drawer"
-        >
-          <span data-icon="fold"></span>
-        </button>
-      </header>
-
-      <!-- Sharing status while the Personas panel is hidden -->
+    <div class="ui-sidebar">
+      <!-- Sharing status while the Personas step is hidden -->
       <div
         id="presence-banner-root"
         class="presence-banner-slot"
         aria-live="polite"
       ></div>
 
-      <div
-        id="control-drawer"
-        class="custom-scroll pointer-events-auto panel flex max-h-[calc(100vh-156px)] flex-col gap-3 overflow-y-auto p-4 low:max-h-[calc(100vh-172px)] phone:max-h-[50vh] low:phone:max-h-[46vh] compact:gap-2 compact:p-3"
+      <!-- A single panel that shows one step at a time -->
+      <aside
+        id="panel"
+        class="pointer-events-auto panel flex min-h-0 flex-col overflow-hidden"
+        aria-label="Controles del mapa"
+        data-current="search"
       >
-        <!-- Pestañas del panel lateral -->
-        <div
-          class="hidden grid grid-cols-2 gap-2"
-          data-presence-ui
-          role="tablist"
-          aria-label="Secciones del panel"
+        <button
+          id="navigation-strip"
+          type="button"
+          class="hidden flex min-h-control-md w-full shrink-0 cursor-pointer items-center gap-2 border-0 bg-destination-subtle px-4 py-0 text-left font-body text-label-md text-primary focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-focus"
         >
-          <button
-            id="tab-explore"
-            type="button"
-            role="tab"
-            aria-selected="true"
-            class="chip"
-          >
-            <span data-icon="search"></span>Explorar
-          </button>
-          <button
-            id="tab-presence"
-            type="button"
-            role="tab"
-            aria-selected="false"
-            class="chip"
-          >
-            <span data-icon="people"></span>Personas
-          </button>
-        </div>
+          <span data-icon="directions"></span>
+          <span class="flex min-w-0 whitespace-pre">
+            <span id="navigation-strip-text" class="truncate"></span>
+            <span> · <span class="underline">Volver</span></span>
+          </span>
+        </button>
 
-        <div id="panel-explore-view" role="tabpanel">
-          <div id="search-panel-root"></div>
-        </div>
+        <section
+          data-step="search"
+          class="flex min-h-0 flex-col"
+          aria-label="Búsqueda"
+        >
+          <header
+            id="map-header"
+            class="flex shrink-0 items-center gap-1 py-2 pr-2 pl-4 font-body compact:pr-1 compact:pl-3"
+          >
+            <h1
+              tabindex="-1"
+              class="m-0 min-w-0 flex-1 font-heading text-heading-sm outline-none"
+            >
+              Mapa Campus UABC
+            </h1>
+            <button
+              id="btn-people"
+              type="button"
+              class="hidden chip compact:px-2 max-[359px]:[&>svg]:hidden!"
+              data-presence-ui
+            >
+              <span data-icon="people"></span>
+              <span id="btn-people-text">Personas</span>
+            </button>
+            <button
+              id="btn-toggle-drawer"
+              type="button"
+              class="grid size-control-md shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-primary transition-colors hover:bg-control-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus [&>svg]:transition-transform not-aria-expanded:[&>svg]:-rotate-90"
+              title="Mostrar u ocultar panel"
+              aria-expanded="true"
+              aria-controls="control-drawer"
+            >
+              <span data-icon="fold"></span>
+            </button>
+          </header>
+          <div
+            id="control-drawer"
+            class="custom-scroll min-h-0 overflow-y-auto p-4 pt-2 compact:p-3 compact:pt-1"
+          >
+            <div id="search-panel-root"></div>
+          </div>
+        </section>
 
-        <div id="panel-presence-view" role="tabpanel" class="hidden">
-          <div id="presence-panel-root"></div>
-        </div>
-      </div>
-    </aside>
+        <div
+          id="building-card-root"
+          data-step="building"
+          class="hidden flex min-h-0 flex-col"
+        ></div>
+
+        <div
+          id="navigation-root"
+          data-step="navigation"
+          class="hidden flex min-h-0 flex-col"
+        ></div>
+
+        <section
+          data-step="people"
+          class="hidden flex min-h-0 flex-col"
+          aria-labelledby="people-title"
+        >
+          <header
+            class="flex shrink-0 items-center justify-between gap-2 px-4 pt-4"
+          >
+            <h2
+              id="people-title"
+              tabindex="-1"
+              class="m-0 font-heading text-heading-sm outline-none"
+            >
+              Personas
+            </h2>
+            <button
+              id="btn-close-people"
+              type="button"
+              class="icon-btn"
+              title="Cerrar"
+              aria-label="Cerrar Personas"
+            >
+              <span data-icon="close"></span>
+            </button>
+          </header>
+          <div
+            id="presence-panel-root"
+            class="custom-scroll min-h-0 overflow-y-auto p-4 pt-3"
+          ></div>
+        </section>
+
+        <div
+          id="person-card-root"
+          data-step="person"
+          class="hidden flex min-h-0 flex-col"
+        ></div>
+      </aside>
+    </div>
 
     <!-- Insignia superior derecha (coordenadas / vista) -->
     <div class="top-right-badge">
@@ -119,14 +155,7 @@
     </div>
 
     <!-- En móvil, estos elementos se apilan para que ninguno tape a otro -->
-    <div class="bottom-stack">
-      <!-- Guía hacia un edificio y tarjeta del edificio o de la persona seleccionada -->
-      <div id="building-card-slot" class="building-card-slot">
-        <div id="navigation-root"></div>
-        <div id="building-card-root" aria-live="polite"></div>
-        <div id="person-card-root" aria-live="polite"></div>
-      </div>
-
+    <div id="bottom-stack" class="bottom-stack">
       <!-- Barra inferior de ajustes visuales y cámara -->
       <div id="settings-toolbar-root" class="bottom-toolbar-slot"></div>
 
