@@ -25,13 +25,13 @@ npm install
 
 | Comando            | Qué inicia                                                                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev:all`  | El mapa, en `http://localhost:5173`, y el hub local de Presencia, en el puerto 8787                                        |
+| `npm run dev:all`  | El mapa, en `http://localhost:5173`, y el hub local de Personas, en el puerto 8787                                         |
 | `npm run dev:demo` | Lo mismo, con 12 personas simuladas que existen solo en el hub local. Se ven al iniciar sesión, sin compartir la ubicación |
 | `npm run dev`      | Solo el mapa                                                                                                               |
 | `npm run dev:hub`  | Solo el hub local                                                                                                          |
 | `npm run preview`  | El sitio ya compilado                                                                                                      |
 
-Para iniciar sesión en Presencia se necesitan `GOOGLE_CLIENT_SECRET` en `.env.development.local`, como indica [`.env.example`](.env.example), y una cuenta institucional de la UABC. Sin esa cuenta no se puede usar Presencia, pero sí el resto del mapa.
+Para iniciar sesión en Personas se necesitan `GOOGLE_CLIENT_SECRET` en `.env.development.local`, como indica [`.env.example`](.env.example), y una cuenta institucional de la UABC. Sin esa cuenta no se puede usar Personas, pero sí el resto del mapa.
 
 ### Estructura
 
@@ -40,10 +40,10 @@ Para iniciar sesión en Presencia se necesitan `GOOGLE_CLIENT_SECRET` en `.env.d
 | `public/data/`  | [Datos del campus](docs/campus-data.md)                                              |
 | `src/geo/`      | Coordenadas, geocerca, techos y posición del sol                                     |
 | `src/scene/`    | Escena 3D: suelo, edificios, vehículos, figuras y etiquetas                          |
-| `src/services/` | Ubicación, sesión y Presencia, con las reglas que comparten el hub local y el Worker |
+| `src/services/` | Ubicación, sesión y Personas, con las reglas que comparten el hub local y el Worker  |
 | `src/ui/`       | Paneles, fichas y avisos                                                             |
-| `server/`       | Hub local de Presencia                                                               |
-| `cloudflare/`   | Worker y Durable Object de Presencia                                                 |
+| `server/`       | Hub local de Personas                                                                |
+| `cloudflare/`   | Worker y Durable Object de Personas                                                  |
 | `tests/`        | Pruebas con el ejecutor de Node. Las de `build/` compilan el sitio y corren al final |
 | `e2e/`          | Pruebas en el navegador                                                              |
 
@@ -147,6 +147,8 @@ Cada dato tiene un solo lugar. Los demás documentos lo enlazan. El [README](REA
 
 El identificador de un requisito no se reutiliza ni se renumera.
 
+Los [dos avisos de privacidad](#antes-de-fusionar) describen cada función por lo que hace, sin los nombres de funciones, botones o secciones de la interfaz. Los datos, las finalidades, quién los ve, cuánto duran y cómo revocar el consentimiento se escriben con precisión.
+
 Desde la v1.0.0, una decisión que cambia se registra en un ADR nuevo, y el anterior solo se marca como reemplazado.
 
 ---
@@ -229,7 +231,7 @@ Esta lista se aplica a cada pull request.
 - [ ] El pull request contiene solo los cambios de su título.
 - [ ] El PRD, los ADR y los demás documentos coinciden con el cambio.
 - [ ] No hay secretos en el código, y cada variable de entorno nueva está en `.env.example`.
-- [ ] Si el cambio agrega un dato personal, o modifica cómo se usa, se guarda o se comparte, lo reflejan los dos avisos de privacidad: el integral ([`privacidad.html`](privacidad.html)) y el de la app ([`privacyNotice.ts`](src/ui/privacyNotice.ts)). Si cambia el texto del integral, también se actualiza su fecha.
+- [ ] Si el cambio agrega un dato personal, o modifica cómo se usa, se guarda o se comparte, lo reflejan los dos avisos de privacidad: el integral ([`privacidad.html`](privacidad.html)) y el de la app ([`privacyNotice.ts`](src/ui/privacyNotice.ts)). Si cambia el texto del integral, también se actualiza su fecha. La redacción de ambos sigue la [regla de los avisos](#documentos).
 
 ### Comprobaciones
 
@@ -307,7 +309,7 @@ Si solo hay cambios de los demás tipos, no hace falta lanzar una versión.
    npx wrangler deploy
    ```
 
-   Comprueba en el [sitio público](https://mapa.campusuabc.workers.dev/) que el mapa abra y que Presencia acepte una cuenta de la UABC y rechace una personal. Si algo falla, abre un issue `fix`.
+   Comprueba en el [sitio público](https://mapa.campusuabc.workers.dev/) que el mapa abra y que la función Personas acepte una cuenta de la UABC y rechace una personal. Si algo falla, abre un issue `fix`.
 
 5. **Crea el Release.**
 

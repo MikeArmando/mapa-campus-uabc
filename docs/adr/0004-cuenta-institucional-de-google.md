@@ -1,6 +1,6 @@
-# Exigir una cuenta institucional de Google para entrar a Presencia
+# Exigir una cuenta institucional de Google para entrar a Personas
 
-Presencia acepta solo cuentas institucionales de la UABC, porque las figuras muestran la ubicación exacta de las personas. Las cuentas `@uabc.edu.mx` son de Google. Presencia usa el inicio de sesión de Google con OpenID Connect y exige que el claim [`hd`](https://developers.google.com/identity/openid-connect/openid-connect), que indica la organización de la cuenta, sea `uabc.edu.mx`. También exige que el correo esté verificado, con el claim `email_verified`.
+La función Personas acepta solo cuentas institucionales de la UABC, porque las figuras muestran la ubicación exacta de las personas. Las cuentas `@uabc.edu.mx` son de Google. La función Personas usa el inicio de sesión de Google con OpenID Connect y exige que el claim [`hd`](https://developers.google.com/identity/openid-connect/openid-connect), que indica la organización de la cuenta, sea `uabc.edu.mx`. También exige que el correo esté verificado, con el claim `email_verified`.
 
 ## Opciones consideradas
 
@@ -11,5 +11,5 @@ Presencia acepta solo cuentas institucionales de la UABC, porque las figuras mue
 
 ## Consecuencias
 
-- Los visitantes no pueden usar Presencia.
-- Cualquier persona con cuenta institucional puede usar Presencia, no solo los estudiantes.
+- Los visitantes no pueden usar Personas.
+- Cualquier persona con cuenta institucional puede usar Personas, no solo los estudiantes.

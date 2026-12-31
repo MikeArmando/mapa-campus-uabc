@@ -60,7 +60,7 @@ export class PresenceLabels {
       item.content = content;
       item.element.classList.toggle('is-me', isMe);
       item.element.replaceChildren(
-        ...(hasNote ? [createNoteBubble(look)] : []),
+        ...(hasNote ? [createNoteBubble()] : []),
         ...(name ? [el('div', { className: 'campus-label-pill' }, name)] : [])
       );
     }
