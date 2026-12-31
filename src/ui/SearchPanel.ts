@@ -92,11 +92,10 @@ export class SearchPanel {
   private selectedId: string | null = null;
 
   private readonly inputEl = el('input', {
-    id: 'building-search-input',
     type: 'search',
     className:
-      'h-12 w-full appearance-none rounded-md border-2 border-strong bg-input py-0 pr-control-md pl-control-md font-body text-body-md text-primary text-ellipsis select-text placeholder:text-secondary placeholder:opacity-100 focus:border-focus focus:outline-2 focus:-outline-offset-1 focus:outline-focus [&::-webkit-search-cancel-button]:hidden',
-    placeholder: 'Ej. E3, Ciencias Marinas, Vicerrectoría…',
+      'h-12 w-full appearance-none rounded-md border-2 border-strong bg-input py-0 pr-control-md pl-control-md font-body placeholder-shown:pr-3 text-body-md text-primary text-ellipsis select-text placeholder:text-secondary placeholder:opacity-100 focus:border-focus focus:outline-2 focus:-outline-offset-1 focus:outline-focus [&::-webkit-search-cancel-button]:hidden',
+    placeholder: 'Edificio, facultad o servicio',
     autocomplete: 'off',
     oninput: () => this.setQuery(this.inputEl.value.trim()),
   });
@@ -106,7 +105,7 @@ export class SearchPanel {
       type: 'button',
       className:
         'hidden absolute inset-y-0 right-0 my-auto grid size-control-md cursor-pointer place-items-center rounded-sm border-0 bg-transparent p-0 text-primary focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-focus',
-      title: 'Limpiar búsqueda',
+      title: 'Borrar búsqueda',
       onclick: () => {
         this.inputEl.value = '';
         this.setQuery('');
@@ -129,17 +128,16 @@ export class SearchPanel {
 
   constructor(root: HTMLElement, options: SearchPanelOptions) {
     this.options = options;
-    this.clearBtnEl.setAttribute('aria-label', 'Limpiar búsqueda');
+    this.inputEl.setAttribute(
+      'aria-label',
+      'Buscar edificio, facultad o servicio'
+    );
+    this.clearBtnEl.setAttribute('aria-label', 'Borrar búsqueda');
     this.updateCategoryChips();
     root.replaceChildren(
       el(
         'div',
         { className: 'flex flex-col gap-1 font-body' },
-        el(
-          'label',
-          { className: 'text-label-md', htmlFor: this.inputEl.id },
-          'Buscar edificio, facultad o servicio'
-        ),
         el(
           'div',
           { className: 'relative' },

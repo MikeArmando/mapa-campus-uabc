@@ -15,7 +15,7 @@ async function expectDrawnIcon(button: Locator, name: string): Promise<void> {
 }
 
 async function openBuilding(page: Page, name: string): Promise<void> {
-  await page.getByPlaceholder(/^Ej\./).fill(name);
+  await page.getByRole('searchbox', { name: /^Buscar edificio/ }).fill(name);
   await page
     .locator('#search-panel-root')
     .getByRole('button', { name: new RegExp(`^${name}`) })
@@ -52,8 +52,8 @@ test('the actions of the map have drawn icons and keep their names', async ({
   await test.step('in the search and the card of a building', async () => {
     await openBuilding(page, 'E45');
     await expectDrawnIcon(
-      page.locator('#search-panel-root').getByTitle('Limpiar búsqueda'),
-      'Limpiar búsqueda'
+      page.locator('#search-panel-root').getByTitle('Borrar búsqueda'),
+      'Borrar búsqueda'
     );
     const buttons = page
       .getByRole('article', { name: 'Detalles de E45' })
