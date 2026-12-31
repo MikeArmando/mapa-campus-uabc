@@ -10,6 +10,7 @@ import type { AuthSession } from '../types/campus';
 import { openConsentModal } from './consentModal';
 import { el } from './dom';
 import { createGoogleSignInLink } from './googleSignInLink';
+import { createIcon } from './icon';
 import { openPrivacyNotice } from './privacyNotice';
 
 export interface PresenceControlsOptions {
@@ -273,9 +274,11 @@ export class PresenceControls {
 
   private renderSignedInBlock(session: AuthSession): HTMLElement {
     this.shareButton.className = `btn-primary ${this.isSharing ? 'btn-danger' : 'btn-teal'}`;
-    this.shareButton.textContent = this.isSharing
-      ? 'Detener'
-      : '📍 Compartir ubicación';
+    this.shareButton.replaceChildren(
+      ...(this.isSharing
+        ? ['Detener']
+        : [createIcon('sharing'), 'Compartir ubicación'])
+    );
     const box = el('div', { className: 'presence-section' });
     if (this.isSharing) {
       box.append(this.renderStatus());

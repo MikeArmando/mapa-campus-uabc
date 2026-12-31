@@ -97,7 +97,7 @@ test('the note bubbles over a figure and a building stay visible', async ({
   }
 
   const reader = await share(browser, 'reader@uabc.edu.mx', SOUTH);
-  const bubbles = reader.getByText('📝').filter({ visible: true });
+  const bubbles = reader.locator('.note-bubble').filter({ visible: true });
   await expect(bubbles).toHaveCount(2);
   // Long enough to notice a bubble that comes and goes
   for (let second = 0; second < 10; second++) {
@@ -119,7 +119,9 @@ test('an open note closes when its author stops sharing', async ({
     .setGeolocation({ ...PLAZA, latitude: PLAZA.latitude + 0.00002 });
   const card = reader.locator('#person-card-root article');
   await tapFigureBelow(
-    reader.locator('.presence-label:visible', { hasText: '📝' })
+    reader.locator('.presence-label:visible', {
+      has: reader.locator('.note-bubble'),
+    })
   );
   await expect(card).toContainText('Hola');
 

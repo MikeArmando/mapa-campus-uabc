@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { el, prefersReducedMotion } from '../ui/dom';
+import { createIcon } from '../ui/icon';
 import { createNoteBubble } from './noteBubble';
 import { ANONYMOUS_LABEL, personLabel, type Person } from './person';
 import type { PersonIndoors } from './presenceRenderer';
@@ -138,7 +139,7 @@ export class BuildingPeople {
     else if (!hasBubble) {
       children.push(el('span', { className: 'is-anonymous' }, ANONYMOUS_LABEL));
     }
-    if (note && !hasBubble) children.push('📝');
+    if (note && !hasBubble) children.push(createIcon('note'));
     const button = el(
       'button',
       {

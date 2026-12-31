@@ -1,15 +1,12 @@
 import type { BuildingProperties } from '../types/campus';
 import { el } from './dom';
+import { createIcon } from './icon';
 
 export interface NavigationPanelOptions {
   onCenter: () => void;
   onShowDestination: () => void;
   onStop: () => void;
 }
-
-const CHEVRON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true">
-  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-</svg>`;
 
 /** What a person finds at the destination, unless its name already says it. */
 export function getDestinationDetail({
@@ -32,12 +29,15 @@ export class NavigationPanel {
     className: 'brand-font building-card-title',
   });
   private readonly detail = el('p', { className: 'navigation-detail' });
-  private readonly toggleBtn = el('button', {
-    type: 'button',
-    className: 'icon-btn navigation-toggle',
-    innerHTML: CHEVRON,
-    onclick: () => this.setFolded(!this.isFolded()),
-  });
+  private readonly toggleBtn = el(
+    'button',
+    {
+      type: 'button',
+      className: 'icon-btn navigation-toggle',
+      onclick: () => this.setFolded(!this.isFolded()),
+    },
+    createIcon('fold')
+  );
   private readonly panel: HTMLElement;
 
   constructor(
@@ -48,7 +48,8 @@ export class NavigationPanel {
     const centerBtn = el(
       'button',
       { type: 'button', className: 'btn-secondary', onclick: onCenter },
-      '🎯 Centrar en mí'
+      createIcon('ownLocation'),
+      'Centrar en mí'
     );
     const destinationBtn = el(
       'button',
@@ -57,7 +58,8 @@ export class NavigationPanel {
         className: 'btn-secondary',
         onclick: onShowDestination,
       },
-      '📍 Ver destino'
+      createIcon('destination'),
+      'Ver destino'
     );
     const stopBtn = el(
       'button',

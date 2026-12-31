@@ -12,7 +12,8 @@ test.use({
 const notice = (page: Page) => page.getByRole('dialog');
 const guide = (page: Page) => page.getByRole('region', { name: 'Navegación' });
 const ownFigure = (page: Page) => page.getByText('Tú', { exact: true });
-const destination = (page: Page) => page.getByText('📍 E45', { exact: true });
+const destination = (page: Page) =>
+  page.locator('.is-destination', { hasText: /^E45$/ });
 
 async function askForDirections(page: Page, building = 'E45'): Promise<void> {
   await page.getByPlaceholder(/^Ej\./).fill(building);
@@ -21,6 +22,26 @@ async function askForDirections(page: Page, building = 'E45'): Promise<void> {
     .getByRole('button', { name: new RegExp(`^${building}`) })
     .click();
   await page.getByRole('button', { name: 'Cómo llegar' }).click();
+}
+
+async function labelsOverDestination(page: Page): Promise<string[]> {
+  return page.locator('.campus-label-pill:visible').evaluateAll((labels) => {
+    const isDestination = (label: Element) =>
+      label.classList.contains('is-destination');
+    const box = labels.find(isDestination)!.getBoundingClientRect();
+    return labels
+      .filter((label) => {
+        const other = label.getBoundingClientRect();
+        return (
+          !isDestination(label) &&
+          other.left < box.right &&
+          other.right > box.left &&
+          other.top < box.bottom &&
+          other.bottom > box.top
+        );
+      })
+      .map((label) => label.textContent ?? '');
+  });
 }
 
 test('a visitor without a session sees themself and their destination', async ({
@@ -212,6 +233,20 @@ test.describe('on a phone on its side', () => {
 test.describe('on a desktop', () => {
   test.use({ viewport: { width: 1280, height: 720 } });
 
+  // E20 has close neighbors
+  test('no other label covers the destination', async ({ page }) => {
+    await page.goto('/');
+    await askForDirections(page, 'E20');
+    await notice(page).getByRole('button', { name: 'Aceptar' }).click();
+    await expect(page.locator('.is-destination')).toBeInViewport();
+    await page.mouse.move(700, 300);
+    for (let step = 0; step < 3; step++) {
+      await page.waitForTimeout(2000);
+      expect(await labelsOverDestination(page)).toEqual([]);
+      await page.mouse.wheel(0, 300);
+    }
+  });
+
   test('the guide stays open after touching the map', async ({ page }) => {
     await page.goto('/');
     await askForDirections(page);
@@ -219,8 +254,8 @@ test.describe('on a desktop', () => {
     await expect(destination(page)).toBeInViewport();
     await page.mouse.click(700, 100);
     await expect(guide(page).getByRole('button')).toHaveText([
-      '🎯 Centrar en mí',
-      '📍 Ver destino',
+      'Centrar en mí',
+      'Ver destino',
       'Terminar',
     ]);
     await expect(

@@ -1,4 +1,5 @@
 import type { BuildingProperties } from '../types/campus';
+import { createIcon } from './icon';
 import { CATEGORY_LABELS } from './SearchPanel';
 
 export interface BuildingCardOptions {
@@ -82,7 +83,7 @@ export class BuildingCard {
     closeBtn.className = 'icon-btn';
     closeBtn.title = 'Cerrar ficha';
     closeBtn.setAttribute('aria-label', 'Cerrar ficha del edificio');
-    closeBtn.textContent = '✕';
+    closeBtn.append(createIcon('close'));
     closeBtn.addEventListener('click', () => {
       this.show(null);
       this.options.onClose();
@@ -104,7 +105,7 @@ export class BuildingCard {
     const navigateBtn = document.createElement('button');
     navigateBtn.type = 'button';
     navigateBtn.className = 'btn-primary btn-teal building-navigate';
-    navigateBtn.textContent = '🧭 Cómo llegar';
+    navigateBtn.append(createIcon('directions'), 'Cómo llegar');
     navigateBtn.addEventListener('click', () => {
       this.options.onNavigate(building);
     });
@@ -116,7 +117,8 @@ export class BuildingCard {
     copyBtn.type = 'button';
     copyBtn.className = 'btn-primary';
     copyBtn.innerHTML =
-      '<span>🔗 Copiar<span class="wide-label"> enlace directo</span></span>';
+      '<span>Copiar<span class="wide-label"> enlace directo</span></span>';
+    copyBtn.prepend(createIcon('copyLink'));
     copyBtn.setAttribute('aria-label', 'Copiar enlace directo');
     copyBtn.addEventListener('click', () => {
       const url = new URL(window.location.href);
@@ -131,7 +133,7 @@ export class BuildingCard {
       centerBtn.style.width = 'auto';
       centerBtn.style.flexShrink = '0';
       centerBtn.title = 'Centrar cámara en este edificio';
-      centerBtn.textContent = '🎯 Centrar';
+      centerBtn.append(createIcon('center'), 'Centrar');
       centerBtn.addEventListener('click', () => {
         this.options.onFocusBuilding?.(building.id);
       });

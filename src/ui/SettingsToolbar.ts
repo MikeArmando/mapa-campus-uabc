@@ -1,5 +1,6 @@
 import type { SceneSettings } from '../types/campus';
 import { el } from './dom';
+import { createIcon } from './icon';
 
 export interface SettingsToolbarOptions {
   initialSettings: SceneSettings;
@@ -10,7 +11,6 @@ export interface SettingsToolbarOptions {
 
 interface ToggleDescriptor {
   key: keyof SceneSettings;
-  icon: string;
   label: string;
   title: string;
 }
@@ -18,27 +18,25 @@ interface ToggleDescriptor {
 const TOGGLES: ToggleDescriptor[] = [
   {
     key: 'showLabels',
-    icon: '🏷️',
     label: 'Etiquetas',
     title: 'Mostrar u ocultar nombres de edificios',
   },
   {
     key: 'lowPower',
-    icon: '🔋',
     label: 'Modo ligero',
     title: 'Reducir resolución y carga gráfica',
   },
 ];
 
 function createToolbarButton(
-  label: string,
+  content: (Node | string)[],
   title: string,
   onclick: () => void
 ): HTMLButtonElement {
   return el(
     'button',
     { type: 'button', className: 'chip-btn toolbar-btn', title, onclick },
-    label
+    ...content
   );
 }
 
@@ -59,12 +57,14 @@ export class SettingsToolbar {
     this.options = options;
     this.settings = { ...options.initialSettings };
     this.locateButton = createToolbarButton(
-      '📍 ¿Dónde estoy?',
+      [createIcon('ownLocation'), '¿Dónde estoy?'],
       'Mostrar u ocultar tu ubicación, que solo tú ves',
       options.onToggleOwnLocation
     );
-    this.menuButton = createToolbarButton('☰', 'Opciones del mapa', () =>
-      this.setMenuOpen(!this.isMenuOpen())
+    this.menuButton = createToolbarButton(
+      [createIcon('options')],
+      'Opciones del mapa',
+      () => this.setMenuOpen(!this.isMenuOpen())
     );
     this.menuButton.setAttribute('aria-label', 'Opciones del mapa');
     this.menuButton.setAttribute('aria-controls', this.menu.id);
@@ -108,8 +108,8 @@ export class SettingsToolbar {
     bar.setAttribute('aria-label', 'Ajustes de visualización 3D');
     bar.append(this.locateButton, this.menuButton, this.menu);
 
-    for (const { key, icon, label, title } of TOGGLES) {
-      const btn = createToolbarButton(`${icon} ${label}`, title, () => {
+    for (const { key, label, title } of TOGGLES) {
+      const btn = createToolbarButton([label], title, () => {
         this.settings = { ...this.settings, [key]: !this.settings[key] };
         this.syncButtons();
         this.options.onChange({ ...this.settings });
@@ -121,7 +121,7 @@ export class SettingsToolbar {
     this.menu.append(
       el('div', { className: 'toolbar-divider' }),
       createToolbarButton(
-        '🎯 Restablecer cámara',
+        ['Restablecer cámara'],
         'Restablecer vista inicial de la cámara',
         () => {
           this.setMenuOpen(false);

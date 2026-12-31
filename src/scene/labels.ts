@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createIcon } from '../ui/icon';
 import type { BuildingMeshEntry } from './buildings';
 
 interface LabelItem {
@@ -83,12 +84,25 @@ export class CampusLabelManager {
   }
 
   setDestinationId(id: string | null): void {
+    const previousId = this.destinationId;
     this.destinationId = id;
-    for (const { id: itemId, entry, el } of this.items) {
-      const name = labelText(entry);
-      el.textContent = itemId === id ? `📍 ${name}` : name;
-    }
     this.syncClasses();
+    for (const item of this.items) {
+      if (item.id === previousId || item.id === id) this.renderName(item);
+    }
+  }
+
+  /** The destination has an icon and a larger text, so its size changes. */
+  private renderName(item: LabelItem): void {
+    const { el, entry } = item;
+    const icon =
+      item.id === this.destinationId ? [createIcon('destination')] : [];
+    el.replaceChildren(...icon, labelText(entry));
+    const { display } = el.style;
+    el.style.display = '';
+    item.halfW = el.offsetWidth * 0.5;
+    item.halfH = el.offsetHeight * 0.5;
+    el.style.display = display;
   }
 
   setHighlightedIds(ids: Set<string> | null): void {

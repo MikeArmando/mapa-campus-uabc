@@ -69,6 +69,73 @@ body.night-ui {
   display: none !important;
 }
 
+/* Icons */
+.icon {
+  display: block;
+  flex: none;
+  width: var(--spacing-icon-sm);
+  height: var(--spacing-icon-sm);
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.control-icon {
+  stroke: currentColor;
+  stroke-width: 2.75;
+}
+
+.drawn-icon {
+  overflow: visible;
+}
+
+.drawn-icon .ink {
+  stroke: var(--icon-outline);
+  stroke-width: 2.4;
+}
+
+.drawn-icon .ink.line,
+.drawn-icon .air {
+  stroke: var(--icon-line);
+}
+
+.drawn-icon .shine {
+  stroke: var(--icon-fill-paper);
+  stroke-width: 2;
+}
+
+/* A faint border that only the night shows */
+.drawn-icon .halo * {
+  fill: none;
+  stroke: var(--icon-halo);
+  stroke-width: 4.6;
+}
+
+.drawn-icon .halo .wide {
+  stroke-width: 9.4;
+}
+
+.drawn-icon .halo .shine,
+.drawn-icon .halo .core {
+  display: none;
+}
+
+/* At night only the strokes remain, except on an active button */
+body.night-ui .drawn-icon .open {
+  --icon-fill-paper: transparent;
+}
+
+body.night-ui [aria-pressed='true'] > .drawn-icon .open {
+  --icon-fill-paper: var(--neutral-0);
+  stroke: var(--icon-outline);
+}
+
+/* On the green button, the arrow is light and has no border */
+.btn-teal {
+  --icon-fill-destination: var(--icon-fill-paper);
+  --icon-halo: transparent;
+}
+
 /* Lienzo 3D */
 #canvas-container {
   position: fixed;
@@ -120,12 +187,22 @@ body.night-ui {
 }
 
 .campus-label-pill.is-destination {
+  --icon-fill-destination: var(--neutral-0);
+  --icon-fill-paper: #2563eb;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   padding: 5px 12px;
   font-size: 14px;
   background: #2563eb;
   color: #ffffff;
   border-color: #ffffff;
   z-index: 6;
+}
+
+/* The reflection would cut the pin, which is white here */
+.is-destination .shine {
+  display: none;
 }
 
 .presence-label {
@@ -157,11 +234,15 @@ body.night-ui {
   place-items: center;
   width: 36px;
   height: 28px;
-  font-size: 13px;
-  line-height: 1;
   background: #ffffff;
   border: 2px solid #261e35;
   border-radius: 50%;
+}
+
+/* Their background is light at night too */
+.note-bubble,
+.person-row {
+  --icon-halo: transparent;
 }
 
 .note-bubble::after {
@@ -479,6 +560,10 @@ body.night-ui #storybook-vignette {
 }
 
 .tab-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   padding: 7px 10px;
   border-radius: 10px;
   font-size: 12px;
@@ -682,9 +767,13 @@ body.night-ui .chip-btn {
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  font-weight: 800;
   cursor: pointer;
   padding: 3px 6px;
+}
+
+.search-clear-btn svg {
+  width: 16px;
+  height: 16px;
 }
 
 .category-chips {
@@ -944,6 +1033,9 @@ body.night-ui .note-text {
 }
 
 .report-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   margin: 4px 0 -8px;
   padding: 10px 8px;
   font: inherit;
@@ -1473,6 +1565,11 @@ body.night-ui .note-text {
     padding: 6px 8px;
     font-size: 11.5px;
     white-space: nowrap;
+  }
+
+  .building-card-footer .icon {
+    width: 16px;
+    height: 16px;
   }
 
   .building-card-footer .wide-label {

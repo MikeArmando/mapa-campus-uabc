@@ -33,6 +33,7 @@ import type {
   SignInResult,
 } from './types/campus';
 import { BuildingCard } from './ui/BuildingCard';
+import { createIcon, type IconName } from './ui/icon';
 import { NavigationPanel } from './ui/NavigationPanel';
 import { openNavigationNotice } from './ui/navigationNotice';
 import { PersonCard } from './ui/PersonCard';
@@ -348,7 +349,14 @@ function setupPresence(
   };
 }
 
+function fillPageIcons(): void {
+  for (const slot of document.querySelectorAll<HTMLElement>('[data-icon]')) {
+    slot.replaceWith(createIcon(slot.dataset.icon as IconName));
+  }
+}
+
 async function bootstrap(): Promise<void> {
+  fillPageIcons();
   const canvasContainer = requireElement<HTMLDivElement>('canvas-container');
   const labelsContainer = requireElement<HTMLDivElement>('labels-container');
   const buildingPeopleRoot = requireElement<HTMLDivElement>(

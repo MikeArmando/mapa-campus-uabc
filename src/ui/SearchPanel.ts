@@ -1,5 +1,6 @@
 import type { BuildingCategory, BuildingProperties } from '../types/campus';
 import { el } from './dom';
+import { createIcon } from './icon';
 
 export const CATEGORY_LABELS: Record<BuildingCategory, string> = {
   aulas: 'Aulas',
@@ -100,7 +101,7 @@ export class SearchPanel {
         this.inputEl.focus();
       },
     },
-    '✕'
+    createIcon('close')
   );
   // Updated in place: replacing the chosen button would drop the keyboard focus
   private readonly chips = new Map(
