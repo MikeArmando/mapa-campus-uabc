@@ -192,7 +192,7 @@ export class BuildingPeople {
       draggable: false,
     });
     const face = el('span', { className: 'person-face' }, picture);
-    if (person.note && hasBubble) face.append(createNoteBubble(person.look));
+    if (person.note && hasBubble) face.append(createNoteBubble());
     return face;
   }
 
