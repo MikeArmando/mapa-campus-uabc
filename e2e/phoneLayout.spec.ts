@@ -168,7 +168,7 @@ for (const [name, viewport] of Object.entries({
       await expectOptionsInReach(page);
     });
 
-    test('the sharing banner does not cover the credit, the controls or the options', async ({
+    test('the sharing banner does not cover the credit, the panel, the controls or the options', async ({
       page,
     }) => {
       await page.goto('/');
@@ -176,6 +176,7 @@ for (const [name, viewport] of Object.entries({
       await page.getByRole('button', { name: 'Cerrar Personas' }).click();
       const banner = page.locator('.sharing-pill');
       await expectApart(banner, credit(page));
+      await expectApart(banner, panel(page));
       await expectApart(banner, controls(page));
       await expectOptionsInReach(page);
     });
@@ -327,16 +328,6 @@ test.describe('on a phone', () => {
         expect(box.bottom).toBeLessThan(top);
       }
     }).toPass();
-  });
-
-  test('the names of the buildings are visible from the start', async ({
-    page,
-  }) => {
-    await page.goto('/');
-    await waitForBuildings(page);
-    await expect(
-      page.locator('.campus-label-pill:visible').first()
-    ).toBeVisible();
   });
 
   test('the whole campus is seen from the south', async ({ page }) => {

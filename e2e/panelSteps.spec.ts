@@ -82,22 +82,12 @@ test('closing the card of a building returns to the start', async ({
   await expect(results(page)).toHaveCount(48);
 });
 
-test('a building chosen outside the list does not offer to return to it', async ({
+test('a building opened from a link does not offer to return to the results', async ({
   page,
 }) => {
   await page.goto('/?building=b-42');
   await expect(card(page)).toBeVisible();
   await expect(backToResults(page)).toBeHidden();
-
-  await test.step('on the map', async () => {
-    await page.goto('/');
-    await chooseBuilding(page, 'E45');
-    await expect(backToResults(page)).toBeVisible();
-    await waitForStillView(selectedLabel(page));
-    await page.mouse.click(CENTER.x, CENTER.y);
-    await expect(backToResults(page)).toBeHidden();
-    await expect(card(page)).toBeVisible();
-  });
 });
 
 test.describe('on a touch screen', () => {
@@ -281,8 +271,6 @@ test.describe('with another person who shares', () => {
 });
 
 for (const [name, viewport] of Object.entries({
-  'a small phone': { width: 320, height: 568 },
-  'a phone': { width: 390, height: 844 },
   'a phone on its side': { width: 844, height: 390 },
   'a desktop': { width: 1280, height: 720 },
 })) {

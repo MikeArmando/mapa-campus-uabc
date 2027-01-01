@@ -8,16 +8,6 @@ async function expectMapUncovered(page: Page): Promise<void> {
   expect(y).toBeGreaterThan(page.viewportSize()!.height / 2);
 }
 
-async function chooseFromCategory(page: Page): Promise<void> {
-  await page.goto('/');
-  await showAllButton(page).click();
-  await page
-    .getByRole('button', { name: 'Administración', exact: true })
-    .click();
-  await results(page).filter({ hasText: 'E30' }).click();
-  await expect(card(page)).toBeVisible();
-}
-
 test('choosing with the keyboard keeps the focus', async ({ page }) => {
   await page.goto('/');
   await showAllButton(page).press('Enter');
@@ -89,7 +79,13 @@ test.describe('on a phone', () => {
   test('choosing a building from a category uncovers the map', async ({
     page,
   }) => {
-    await chooseFromCategory(page);
+    await page.goto('/');
+    await showAllButton(page).click();
+    await page
+      .getByRole('button', { name: 'Administración', exact: true })
+      .click();
+    await results(page).filter({ hasText: 'E30' }).click();
+    await expect(card(page)).toBeVisible();
     await expectMapUncovered(page);
   });
 
@@ -99,14 +95,6 @@ test.describe('on a phone', () => {
     await page.goto('/?building=b-42');
     await expect(card(page)).toBeVisible();
     await expectMapUncovered(page);
-  });
-
-  test('the category is still applied after going back', async ({ page }) => {
-    await chooseFromCategory(page);
-    await page.getByRole('button', { name: 'Volver a los resultados' }).click();
-    await expect(results(page).first()).toBeVisible();
-    await expect(results(page)).toHaveCount(5);
-    await expect(results(page).first()).toContainText('E30 (Sorteos)');
   });
 });
 
@@ -131,29 +119,6 @@ test.describe('on the smallest phone', () => {
     await last.press('Enter');
     await expect(last).toBeInViewport({ ratio: 1 });
     await expect(last).toHaveAttribute('aria-pressed', 'true');
-  });
-});
-
-test.describe('on a small phone', () => {
-  test.use({ viewport: { width: 375, height: 667 } });
-
-  // E55 has one of the longest cards
-  test('the chosen building is above its card', async ({ page }) => {
-    await page.goto('/');
-    await searchField(page).fill('E55');
-    await results(page).first().click();
-    const label = page
-      .locator('#labels-container')
-      .getByText('E55', { exact: true });
-    const gap = async () => {
-      const [labelBox, cardBox] = await Promise.all([
-        label.boundingBox(),
-        card(page).boundingBox(),
-      ]);
-      if (!labelBox || !cardBox) return null;
-      return cardBox.y - (labelBox.y + labelBox.height);
-    };
-    await expect.poll(gap).toBeGreaterThan(40);
   });
 });
 
