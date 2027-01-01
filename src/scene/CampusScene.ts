@@ -506,6 +506,7 @@ export class CampusScene {
 
   /**
    * Smoothly flies the OrbitControls camera to frame a building by ID and selects it.
+   * The narrower the free part of the map is, the farther the camera stops.
    */
   focusBuilding(id: string): void {
     const entry = this.buildingMap.get(id);
@@ -513,7 +514,9 @@ export class CampusScene {
 
     this.selectBuilding(id, false);
 
-    const dist = Math.max(68, Math.min(145, entry.radius * 3.4));
+    const { width, height } = this.getFreeSize();
+    const farther = THREE.MathUtils.clamp(1.5 / (width / height), 1.25, 2.4);
+    const dist = Math.max(68, Math.min(145, entry.radius * 3.4)) * farther;
     const offset = new THREE.Vector3(dist * 0.72, dist * 0.65, dist * 0.85);
     this.moveCamera({
       target: entry.center.clone(),

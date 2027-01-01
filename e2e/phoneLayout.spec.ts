@@ -47,6 +47,38 @@ async function expectCentered(label: Locator, free: Edges): Promise<void> {
   }).toPass();
 }
 
+/** Free map around the red outline of the chosen building, in pixels. */
+async function marginAroundChosen(page: Page): Promise<number> {
+  const screenshot = (await page.screenshot()).toString('base64');
+  const outline = await page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const { width, height } = image;
+    const context = new OffscreenCanvas(width, height).getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, width, height).data;
+    const box = { left: width, right: 0, top: height, bottom: 0 };
+    for (let i = 0; i < width * height; i++) {
+      const [red, green, blue] = pixels.subarray(i * 4);
+      if (red < 220 || green > 75 || Math.abs(blue - 77) > 25) continue;
+      box.left = Math.min(box.left, i % width);
+      box.right = Math.max(box.right, i % width);
+      box.top = Math.min(box.top, Math.floor(i / width));
+      box.bottom = Math.max(box.bottom, Math.floor(i / width));
+    }
+    return box;
+  }, screenshot);
+  const { width } = page.viewportSize()!;
+  const { top } = await edgesOf(panel(page));
+  return Math.min(
+    outline.left,
+    width - 1 - outline.right,
+    outline.top,
+    top - outline.bottom
+  );
+}
+
 /** Measures in the page, because a message can end before a slow test looks. */
 function showMessage(page: Page): Promise<Edges & { isCovered: boolean }> {
   return page
@@ -146,6 +178,25 @@ for (const [name, viewport] of Object.entries({
       await expectApart(banner, credit(page));
       await expectApart(banner, controls(page));
       await expectOptionsInReach(page);
+    });
+  });
+}
+
+for (const [name, viewport] of Object.entries({
+  'a small phone': SMALL_PHONE,
+  'a phone': PHONE,
+})) {
+  test.describe(`on ${name}`, () => {
+    test.use({ viewport });
+
+    test('all of a large building fits in the map above its card', async ({
+      page,
+    }) => {
+      await page.goto('/');
+      await chooseBuilding(page, 'E40');
+      await expect(card(page)).toBeVisible();
+      await waitForStillView(selectedLabel(page));
+      expect(await marginAroundChosen(page)).toBeGreaterThan(10);
     });
   });
 }
