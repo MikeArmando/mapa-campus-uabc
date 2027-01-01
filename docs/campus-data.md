@@ -26,7 +26,7 @@ Propiedades de cada edificio (`Polygon`). Un patio abierto se dibuja como un ani
 
 | Propiedad     | Tipo      | Requerida | Descripción                                                                                     |
 | ------------- | --------- | --------- | ----------------------------------------------------------------------------------------------- |
-| `id`          | `string`  | Sí        | Identificador único y estable (se usa en `?building=<id>`)                                      |
+| `id`          | `string`  | Sí        | Identificador único y estable (se usa en `?building=<id>` y en los accesos directos)            |
 | `name`        | `string`  | Sí        | Nombre mostrado en la ficha y el buscador; es la clave (ej. `E12`) si el edificio no tiene otro |
 | `shortName`   | `string`  | No        | Siglas o nombre corto (ej. `Biblioteca`, `Enología`). Se omite si es igual a `name`             |
 | `category`    | `string`  | Sí        | `aulas`, `laboratorios`, `administracion`, `biblioteca`, `cafeteria`, `deportivo` u `otro`      |

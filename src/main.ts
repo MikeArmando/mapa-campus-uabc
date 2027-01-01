@@ -60,6 +60,13 @@ function updateBuildingUrlParam(buildingId: string | null): void {
   window.history.replaceState(null, '', url.toString());
 }
 
+function isTextField(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    target.matches('textarea, input:not([type="checkbox"])')
+  );
+}
+
 const SIGN_IN_ERRORS: Partial<Record<SignInResult, string>> = {
   account: INSTITUTIONAL_ACCOUNT_REQUIRED,
   failed: 'No se pudo iniciar sesión. Inténtalo de nuevo.',
@@ -379,9 +386,6 @@ async function bootstrap(): Promise<void> {
   const DEFAULT_COORDS_TEXT = `${CAMPUS_CENTER.lat.toFixed(4)}° N, ${Math.abs(CAMPUS_CENTER.lon).toFixed(4)}° O · Haz clic en un edificio para ver detalles`;
   coordsBadge.textContent = DEFAULT_COORDS_TEXT;
 
-  const btnToggleDrawer =
-    requireElement<HTMLButtonElement>('btn-toggle-drawer');
-  const controlDrawer = requireElement<HTMLDivElement>('control-drawer');
   const panelRoot = requireElement<HTMLElement>('panel');
   const strip = requireElement<HTMLButtonElement>('navigation-strip');
   const stripText = requireElement<HTMLSpanElement>('navigation-strip-text');
@@ -398,15 +402,6 @@ async function bootstrap(): Promise<void> {
       toastTimer = null;
     }, 3200);
   };
-
-  // Folds the search
-  let drawerOpen = true;
-  const setDrawerOpen = (open: boolean): void => {
-    drawerOpen = open;
-    controlDrawer.classList.toggle('hidden', !drawerOpen);
-    btnToggleDrawer.setAttribute('aria-expanded', String(drawerOpen));
-  };
-  btnToggleDrawer.addEventListener('click', () => setDrawerOpen(!drawerOpen));
 
   const initialSettings: SceneSettings = {
     lowPower: false,
@@ -426,11 +421,18 @@ async function bootstrap(): Promise<void> {
     '(max-width: 568px), (max-width: 768px) and (min-height: 501px)'
   );
 
+  const updateSearching = (): void => {
+    panelRoot.classList.toggle(
+      'is-searching',
+      panel.current === 'search' && searchPanel.isListOpen
+    );
+  };
+
   const getCoveredEdges = (): CoveredEdges => {
     const { right, height } = panelRoot.getBoundingClientRect();
-    return phoneLayout.matches
-      ? { left: 0, bottom: height }
-      : { left: right, bottom: 0 };
+    if (!phoneLayout.matches) return { left: right, bottom: 0 };
+    const isSearching = panelRoot.classList.contains('is-searching');
+    return { left: 0, bottom: isSearching ? 0 : height };
   };
 
   const setSelected = (building: BuildingProperties | null): void => {
@@ -444,8 +446,7 @@ async function bootstrap(): Promise<void> {
   const updateStrip = (): void => {
     const destination = guidance.getDestination();
     const isAway =
-      panel.current === 'search' ||
-      (panel.current === 'building' && selected?.id !== destination?.id);
+      panel.current === 'building' && selected?.id !== destination?.id;
     strip.classList.toggle('hidden', !destination || !isAway);
     if (destination) {
       stripText.textContent = `Navegando a ${destination.name}`;
@@ -458,9 +459,9 @@ async function bootstrap(): Promise<void> {
       setSelected(null);
     }
     if (step !== 'person') personCard.close();
-    if (step === 'search') setDrawerOpen(true);
     if (step === 'navigation') guidance.unfoldPanel();
     panel.show(step, options);
+    updateSearching();
     updateStrip();
   };
 
@@ -486,7 +487,7 @@ async function bootstrap(): Promise<void> {
   const goBack = (): void => {
     const step = panel.current;
     if (step === 'navigation') return;
-    if (step === 'search' && !guidance.getDestination()) return;
+    if (step === 'search' && !searchPanel.isListOpen) return;
     if (step === 'building' && cameFromResults) showResults();
     else goToStart();
   };
@@ -536,12 +537,10 @@ async function bootstrap(): Promise<void> {
     isSharing: () => isSharing,
     onLocatingChange: (active) => {
       settingsToolbar.setLocating(active);
-      if (!active || !phoneLayout.matches) return;
       // Uncovers the map, where the person will appear
-      if (panel.current === 'people') {
+      if (active && phoneLayout.matches && panel.current === 'people') {
         goToStart({ keepFocusOutside: true });
       }
-      if (panel.current === 'search') setDrawerOpen(false);
     },
     onNavigationStart: goToStart,
     onNavigationEnd: () => {
@@ -550,18 +549,20 @@ async function bootstrap(): Promise<void> {
     },
     onSearch: () => {
       showResults();
-      searchPanel.reset();
+      searchPanel.openList();
     },
   });
 
   searchPanel = new SearchPanel(searchRoot, {
     onSelectBuilding: (building) => {
-      showBuilding(building, true);
+      showBuilding(building, searchPanel.isListOpen);
       scene.focusBuilding(building.id);
     },
     onFilterChange: (matchingIds) => {
       scene.setSearchHighlight(matchingIds);
     },
+    onListToggle: updateSearching,
+    onBack: goToStart,
   });
 
   buildingCard = new BuildingCard(requireElement('building-card-root'), {
@@ -600,9 +601,15 @@ async function bootstrap(): Promise<void> {
   );
   // After the toolbar, whose menu closes first
   document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (event.defaultPrevented) return;
     if (document.querySelector('dialog[open]')) return;
-    goBack();
+    if (event.key === 'Escape') goBack();
+    const hasModifier = event.ctrlKey || event.altKey || event.metaKey;
+    if (event.key === '/' && !hasModifier && !isTextField(event.target)) {
+      event.preventDefault();
+      showStep('search');
+      searchPanel.focusField();
+    }
   });
 
   const beforeReload = takeAfterReload();

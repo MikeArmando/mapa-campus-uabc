@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { searchField } from './panel';
 import { startSharing } from './sharing';
 
 test.use({
@@ -32,8 +33,8 @@ test('one state and one button to stop are always visible while sharing', async 
     await expectOneOfEach();
   });
 
-  await test.step('with the search folded, apart from the panel', async () => {
-    await page.getByRole('button', { name: 'Mostrar u ocultar panel' }).click();
+  await test.step('while searching, apart from the panel', async () => {
+    await searchField(page).click();
     await expectOneOfEach();
     const { y } = (await page.locator('#panel').boundingBox())!;
     const button = (await stop.boundingBox())!;
