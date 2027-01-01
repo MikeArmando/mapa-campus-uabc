@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { startSharing } from './sharing';
+import { drawRarely, startSharing } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
 const DOWNTOWN_ENSENADA = {
@@ -9,6 +9,8 @@ const DOWNTOWN_ENSENADA = {
 };
 
 test.use({ permissions: ['geolocation'], geolocation: DOWNTOWN_ENSENADA });
+
+test.beforeEach(({ page }) => drawRarely(page));
 
 test('a person whose location is not sent is told why', async ({
   page,

@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { card, expectApart, panel, waitForBuildings } from './panel';
+import { drawRarely } from './sharing';
+
+test.beforeEach(({ page }) => drawRarely(page));
 
 const toolbar = (page: Page) => page.getByRole('toolbar');
 const button = (page: Page, name: string) =>

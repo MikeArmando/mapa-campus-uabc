@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { GOOGLE_URL } from '../playwright.config';
 import { waitForBuildings } from './panel';
-import { openPresence, signIn } from './sharing';
+import { drawRarely, openPresence, signIn } from './sharing';
+
+test.beforeEach(({ page }) => drawRarely(page));
 
 for (const [name, viewport] of Object.entries({
   'a small phone': { width: 320, height: 568 },

@@ -43,6 +43,7 @@ for (const [place, geolocation] of [
       geolocation,
     });
     const viewer = await context.newPage();
+    await drawRarely(viewer);
     await viewer.goto('/');
     await expect(seenAna(viewer)).toBeHidden();
 
@@ -61,6 +62,7 @@ for (const [place, geolocation] of [
 test('nobody stays on the map while the connection is lost', async ({
   page,
 }) => {
+  await drawRarely(page);
   let dropConnection = async (): Promise<void> => {};
   let isServerDown = false;
   await page.routeWebSocket('**/ws', (socket) => {

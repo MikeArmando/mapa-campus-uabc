@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { searchField } from './panel';
-import { startSharing } from './sharing';
+import { drawRarely, startSharing } from './sharing';
 
 test.use({
   permissions: ['geolocation'],
@@ -9,6 +9,7 @@ test.use({
 });
 
 test.beforeEach(async ({ page }) => {
+  await drawRarely(page);
   await page.goto('/');
   await startSharing(page);
 });

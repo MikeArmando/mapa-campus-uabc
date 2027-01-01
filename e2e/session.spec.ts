@@ -1,8 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { peopleButton, waitForBuildings } from './panel';
-import { openPresence, signIn } from './sharing';
+import { drawRarely, openPresence, signIn } from './sharing';
 
 const EMAIL = 'ana@uabc.edu.mx';
+
+test.beforeEach(({ page }) => drawRarely(page));
 
 /** The panel tells about the connection only while there is a problem. */
 async function expectConnected(page: Page): Promise<void> {
