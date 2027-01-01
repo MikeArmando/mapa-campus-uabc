@@ -149,6 +149,34 @@ test('"¿Dónde estoy?" keeps the navigation while the buildings load again', as
   await expect(destination(page)).toHaveCount(1);
 });
 
+test('the navigation continues after a reload in which the buildings fail to load', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await startNavigation(page, 'E45');
+  await expect(ownFigure(page)).toBeVisible();
+
+  await page.route('**/data/campus.geojson', (route) => route.abort());
+  await page.reload();
+  await expect(toast(page)).toContainText('No se pudieron cargar');
+  await page.unroute('**/data/campus.geojson');
+  await page.reload();
+  await expect(guide(page)).toContainText('Vas hacia E45');
+});
+
+test('"¿Dónde estoy?" hides the person if the buildings fail to load', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await startNavigation(page, 'E45');
+  await page.route('**/data/campus.geojson', (route) => route.abort());
+  await page.reload();
+  await expect(toast(page)).toContainText('No se pudieron cargar');
+  await expect(ownFigure(page)).toBeVisible();
+  await locateButton(page).click();
+  await expect(ownFigure(page)).toBeHidden();
+});
+
 test('"¿Dónde estoy?" centers the view once the navigation finds the person', async ({
   page,
   context,

@@ -141,6 +141,8 @@ function setupGuidance({
   /** Null until the buildings load. */
   let destination: BuildingProperties | null = null;
   let isPlaced = false;
+  /** A reload has a destination to show when the buildings load. */
+  let isRestoring = false;
   /** What the view centers on once the map can place the person. */
   let pendingView: 'person' | 'destination' | null = null;
 
@@ -152,6 +154,7 @@ function setupGuidance({
       const endedId = destinationId;
       destinationId = null;
       destination = null;
+      isRestoring = false;
       scene.setDestination(null);
       if (endedId) onNavigationEnd(endedId);
     },
@@ -192,7 +195,7 @@ function setupGuidance({
     getDestination: () => destination,
     /** During the navigation it only centers the view on the person. */
     toggleOwnLocation(): void {
-      if (ownLocation.isActive() && !destinationId) {
+      if (ownLocation.isActive() && !destination && !isRestoring) {
         ownLocation.stop();
         return;
       }
@@ -209,10 +212,17 @@ function setupGuidance({
      */
     resume(savedDestinationId: string | null): void {
       ownLocation.start();
-      if (ownLocation.isActive()) destinationId = savedDestinationId;
+      if (!ownLocation.isActive()) return;
+      destinationId = savedDestinationId;
+      isRestoring = savedDestinationId !== null;
     },
-    /** Waits for the buildings, which load after the page opens. */
-    restoreDestination(buildings: BuildingProperties[]): void {
+    /**
+     * Waits for the buildings, which load after the page opens. If they could
+     * not load (`null`), it keeps the destination for the next reload.
+     */
+    restoreDestination(buildings: BuildingProperties[] | null): void {
+      isRestoring = false;
+      if (!buildings) return;
       const building = buildings.find((b) => b.id === destinationId);
       if (building) showDestination(building);
       else destinationId = null;
@@ -712,7 +722,7 @@ async function bootstrap(): Promise<void> {
     }
   } catch (err) {
     console.error('Error al cargar campus.geojson:', err);
-    guidance.restoreDestination([]);
+    guidance.restoreDestination(null);
     showToast('No se pudieron cargar los datos de /data/campus.geojson.');
   }
 }
