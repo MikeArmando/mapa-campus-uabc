@@ -5,14 +5,15 @@ export async function openPresence(page: Page): Promise<void> {
 }
 
 /**
- * Draws the map once a second, for a person whose map is not under test. Without
- * a GPU, several maps at full speed leave no time for the one under test.
+ * Draws the map once per interval, for a test that does not need it to move
+ * smoothly. Without a GPU, several maps at full speed leave no time for the
+ * actions of the test.
  */
-export async function drawRarely(page: Page): Promise<void> {
-  await page.addInitScript(() => {
+export async function drawRarely(page: Page, intervalMs = 1000): Promise<void> {
+  await page.addInitScript((delay) => {
     window.requestAnimationFrame = (draw) =>
-      window.setTimeout(() => draw(performance.now()), 1000);
-  });
+      window.setTimeout(() => draw(performance.now()), delay);
+  }, intervalMs);
 }
 
 /** Signs in through the account page of the fake Google and returns to the map. */
