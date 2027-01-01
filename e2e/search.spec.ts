@@ -11,11 +11,13 @@ import {
   showAllButton,
   startNavigation,
 } from './panel';
-import { startSharing } from './sharing';
+import { drawRarely, startSharing } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
 
 test.use({ permissions: ['geolocation'], geolocation: LIBRARY });
+
+test.beforeEach(({ page }) => drawRarely(page));
 
 const shortcut = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true });

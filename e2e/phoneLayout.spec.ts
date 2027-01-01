@@ -158,6 +158,9 @@ for (const [name, viewport] of Object.entries({
       expect(creditBox.left).toBeLessThan(20);
       expect(creditBox.right).toBeLessThan(viewport.width - 4);
       expect(creditBox.top).toBeLessThan(20);
+      for (const link of await credit(page).getByRole('link').all()) {
+        await link.click({ trial: true });
+      }
     });
 
     test('every option of the map can be reached over the tallest panel', async ({
@@ -369,7 +372,11 @@ test.describe('on a phone', () => {
     await startSharing(page);
     await page.getByRole('button', { name: 'Cerrar Personas' }).click();
     const creditBox = await edgesOf(credit(page));
-    const bannerBox = await edgesOf(page.locator('.sharing-pill'));
+    const banner = page.locator('.sharing-pill');
+    await banner.evaluate((pill) => {
+      for (const animation of pill.getAnimations()) animation.finish();
+    });
+    const bannerBox = await edgesOf(banner);
     const messageBox = await showMessage(page);
     expect(bannerBox.top).toBeGreaterThanOrEqual(creditBox.bottom);
     expect(messageBox.top).toBeGreaterThanOrEqual(bannerBox.bottom);

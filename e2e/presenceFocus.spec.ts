@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { peopleButton } from './panel';
-import { signIn, startSharing } from './sharing';
+import { drawRarely, signIn, startSharing } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721 };
 
@@ -9,7 +9,8 @@ test.use({
   geolocation: { ...LIBRARY, accuracy: 8 },
 });
 
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ page, request }) => {
+  await drawRarely(page);
   await request.post('/api/dev/simulate', { data: { count: 0 } });
 });
 

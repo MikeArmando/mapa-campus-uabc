@@ -42,6 +42,7 @@ test('sharing goes on after reloads with the same name choice and note', async (
 
   const context = await browser.newContext();
   const reader = await context.newPage();
+  await drawRarely(reader);
   await reader.goto('/');
   await signIn(reader, 'reader@uabc.edu.mx');
   const figure = reader.getByRole('button', { name: 'Leer nota de ana' });

@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { card, expectApart, panel, waitForBuildings } from './panel';
+import { drawRarely } from './sharing';
+
+test.beforeEach(({ page }) => drawRarely(page));
 
 const toolbar = (page: Page) => page.getByRole('toolbar');
 const button = (page: Page, name: string) =>
@@ -53,8 +56,6 @@ test('the menu closes', async ({ page }) => {
 });
 
 for (const [name, viewport] of Object.entries({
-  'a small phone': { width: 320, height: 568 },
-  'a phone': { width: 390, height: 844 },
   'a small phone on its side': { width: 667, height: 375 },
   'a phone on its side': { width: 844, height: 390 },
   'a desktop': { width: 1280, height: 720 },
