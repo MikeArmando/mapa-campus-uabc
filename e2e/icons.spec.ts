@@ -7,6 +7,8 @@ const EMOJI = /[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/u;
 
 test.use({ permissions: ['geolocation'], geolocation: LIBRARY });
 
+test.beforeEach(({ page }) => drawRarely(page));
+
 async function expectDrawnIcon(button: Locator, name: string): Promise<void> {
   await expect(button).toHaveAccessibleName(name);
   await expect(button).not.toHaveText(EMOJI);

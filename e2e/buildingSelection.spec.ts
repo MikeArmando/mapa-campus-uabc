@@ -1,5 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { card, panel, results, searchField, showAllButton } from './panel';
+import { drawRarely } from './sharing';
+
+test.beforeEach(({ page }) => drawRarely(page));
 
 /** The panel leaves the upper half of the screen to the map. */
 async function expectMapUncovered(page: Page): Promise<void> {

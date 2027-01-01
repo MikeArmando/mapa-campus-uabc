@@ -12,7 +12,7 @@ import {
   waitForBuildings,
   waitForStillView,
 } from './panel';
-import { startSharing } from './sharing';
+import { drawRarely, startSharing } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
 
@@ -132,6 +132,7 @@ test('"¿Dónde estoy?" only centers the view during the navigation', async ({
 test('"¿Dónde estoy?" keeps the navigation while the buildings load again', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await startNavigation(page, 'E45');
   await expect(ownFigure(page)).toBeVisible();
@@ -153,6 +154,7 @@ test('"¿Dónde estoy?" keeps the navigation while the buildings load again', as
 test('the navigation continues after a reload in which the buildings fail to load', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await startNavigation(page, 'E45');
   await expect(ownFigure(page)).toBeVisible();
@@ -168,6 +170,7 @@ test('the navigation continues after a reload in which the buildings fail to loa
 test('"¿Dónde estoy?" hides the person if the buildings fail to load', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await startNavigation(page, 'E45');
   await page.route('**/data/campus.geojson', (route) => route.abort());
@@ -255,6 +258,7 @@ test('another building becomes the destination without a second notice', async (
 test('the card of the destination offers directions again when the permission is lost', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.addInitScript(() => {
     const original = navigator.geolocation.watchPosition.bind(
       navigator.geolocation
@@ -349,6 +353,7 @@ test('the guide folds to uncover the map', async ({ page }) => {
 });
 
 test('the guide shows what the destination has, if known', async ({ page }) => {
+  await drawRarely(page);
   await page.goto('/');
   await askForDirections(page, 'E57');
   await notice(page).getByRole('button', { name: 'Aceptar' }).click();
@@ -383,6 +388,7 @@ test.describe('on a phone on its side', () => {
   test('the way back to the guide stays above a long card', async ({
     page,
   }) => {
+    await drawRarely(page);
     await page.goto('/');
     await askForDirections(page);
     await notice(page).getByRole('button', { name: 'Aceptar' }).click();
@@ -486,6 +492,7 @@ test('the navigation goes on after reloads, without centering the view on them',
 test('a reload keeps the card that was open during the navigation', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await askForDirections(page);
   await notice(page).getByRole('button', { name: 'Aceptar' }).click();
@@ -504,6 +511,7 @@ test('a reload keeps the card that was open during the navigation', async ({
 test('a stopped navigation does not come back after a reload', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await askForDirections(page);
   await notice(page).getByRole('button', { name: 'Aceptar' }).click();
@@ -520,6 +528,7 @@ test('the navigation does not appear in another tab', async ({
   page,
   context,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await askForDirections(page);
   await notice(page).getByRole('button', { name: 'Aceptar' }).click();
@@ -537,6 +546,7 @@ test('the navigation does not appear in another tab', async ({
 test('without the permission, a reload explains it and ends the navigation', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await askForDirections(page);
   await notice(page).getByRole('button', { name: 'Aceptar' }).click();
@@ -560,6 +570,7 @@ test('without the permission, a reload explains it and ends the navigation', asy
 test('the location and the destination do not leave the device', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await askForDirections(page);
   const sent: string[] = [];
@@ -603,6 +614,7 @@ test('the location and the destination do not leave the device', async ({
 test('going back from the notice does not start the guide', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await askForDirections(page);
   await expect(notice(page).getByRole('heading')).toBeFocused();
@@ -622,6 +634,7 @@ test('going back from the notice does not start the guide', async ({
 test('the notice warns a person who already shares in Presence', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await startSharing(page);
   await page.getByRole('button', { name: 'Cerrar Personas' }).click();

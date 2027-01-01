@@ -34,6 +34,7 @@ const CENTER = { x: 832, y: 360 };
 test('the card of a building replaces the list until the person goes back', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await showAllButton(page).click();
   const laboratories = page.getByRole('button', {
@@ -63,6 +64,7 @@ test('the card of a building replaces the list until the person goes back', asyn
 test('closing the card of a building returns to the start', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await showAllButton(page).click();
   await page
@@ -85,6 +87,7 @@ test('closing the card of a building returns to the start', async ({
 test('a building opened from a link does not offer to return to the results', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/?building=b-42');
   await expect(card(page)).toBeVisible();
   await expect(backToResults(page)).toBeHidden();
@@ -109,6 +112,7 @@ test.describe('on a touch screen', () => {
 test('a person looks at another building without ending the navigation', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await startNavigation(page, 'E45');
   await expect(heading(page, 'Vas hacia E45')).toBeFocused();
@@ -148,6 +152,7 @@ test('a person looks at another building without ending the navigation', async (
 test('Escape goes back one step and does not end the navigation', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
 
   await test.step('from a card to the results', async () => {
@@ -186,6 +191,7 @@ test('Escape goes back one step and does not end the navigation', async ({
 });
 
 test('"Personas" is a step that closes', async ({ page }) => {
+  await drawRarely(page);
   await page.goto('/');
   for (const close of [
     () => page.getByRole('button', { name: 'Cerrar Personas' }).click(),
@@ -203,6 +209,7 @@ test('"Personas" is a step that closes', async ({ page }) => {
 test('"¿Dónde estoy?" does not take the focus during the navigation', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await startNavigation(page, 'E45');
   const locate = page.getByRole('button', { name: '¿Dónde estoy?' });
@@ -236,6 +243,7 @@ test.describe('with another person who shares', () => {
     page,
     context,
   }) => {
+    await drawRarely(page);
     await context.setGeolocation(SOUTH);
     await page.goto('/');
     await signIn(page, 'reader@uabc.edu.mx');
@@ -280,6 +288,7 @@ for (const [name, viewport] of Object.entries({
     test('the sharing banner is at the top and apart from the panel', async ({
       page,
     }) => {
+      await drawRarely(page);
       await page.goto('/');
       await startSharing(page);
       await page.getByRole('button', { name: 'Cerrar Personas' }).click();
