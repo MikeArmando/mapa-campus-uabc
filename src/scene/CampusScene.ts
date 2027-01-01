@@ -33,14 +33,20 @@ export interface CampusSceneOptions {
   onSelectBuilding: (building: BuildingProperties | null) => void;
   onSelectPerson: (look: number) => void;
   onPeopleChange: () => void;
+  /** Read before each frame, so it can change at any time. */
+  getCoveredEdges: () => CoveredEdges;
   initialSettings: SceneSettings;
+}
+
+/** Pixels of the map that the panel covers. The view is centered in the rest. */
+export interface CoveredEdges {
+  left: number;
+  bottom: number;
 }
 
 interface CameraGoal {
   pos: THREE.Vector3;
   target: THREE.Vector3;
-  /** Pixels the view is raised, to clear what covers part of the map. */
-  raise?: number;
 }
 
 interface CloudEntry {
@@ -51,6 +57,10 @@ interface CloudEntry {
 }
 
 const DEFAULT_CAMERA_POS = new THREE.Vector3(340, 580, 740);
+/** From the south, because the campus is long from north to south. */
+const NARROW_CAMERA_POS = new THREE.Vector3(110, 1180, 830);
+/** Width over height below which the map is narrow. */
+const NARROW_ASPECT = 0.9;
 const DEFAULT_CAMERA_TARGET = new THREE.Vector3(0, 6, 0);
 /** Southwest, so the default view sees one lit and one shaded side. */
 const SUN_POSITION = new THREE.Vector3(-260, 430, 300);
@@ -77,6 +87,7 @@ export class CampusScene {
   private onSelectBuilding: (building: BuildingProperties | null) => void;
   private onSelectPerson: (look: number) => void;
   private onPeopleChange: () => void;
+  private getCoveredEdges: () => CoveredEdges;
 
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
@@ -119,7 +130,10 @@ export class CampusScene {
   private destinationId: string | null = null;
   private highlightedIds: Set<string> | null = null;
   private cameraGoal: CameraGoal | null = null;
-  private raise = 0;
+  /** Pixels from the center of the screen to the center of the view. */
+  private viewOffset = new THREE.Vector2();
+  /** The view takes its place at once until the campus appears. */
+  private isViewPlaced = false;
 
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2();
@@ -142,6 +156,7 @@ export class CampusScene {
     this.onSelectBuilding = options.onSelectBuilding;
     this.onSelectPerson = options.onSelectPerson;
     this.onPeopleChange = options.onPeopleChange;
+    this.getCoveredEdges = options.getCoveredEdges;
     this.settings = { ...options.initialSettings };
     this.syncDaylight();
     this.nightMix = this.nightTarget;
@@ -150,8 +165,7 @@ export class CampusScene {
       DAYLIGHT_REFRESH_MS
     );
 
-    const width = Math.max(1, container.clientWidth || window.innerWidth);
-    const height = Math.max(1, container.clientHeight || window.innerHeight);
+    const { width, height } = this.getMapSize();
 
     this.scene = new THREE.Scene();
     this.skyTexture.colorSpace = THREE.SRGBColorSpace;
@@ -160,7 +174,7 @@ export class CampusScene {
     this.scene.fog = new THREE.FogExp2(DAY_SKY.getHex(), 0.00022);
 
     this.camera = new THREE.PerspectiveCamera(40, width / height, 2, 3500);
-    this.camera.position.copy(DEFAULT_CAMERA_POS);
+    this.camera.position.copy(this.getOverviewPosition());
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: !this.settings.lowPower,
@@ -289,23 +303,50 @@ export class CampusScene {
 
   private handleResize = (): void => {
     if (this.disposed) return;
-    const width = Math.max(1, this.container.clientWidth || window.innerWidth);
-    const height = Math.max(
-      1,
-      this.container.clientHeight || window.innerHeight
-    );
+    const { width, height } = this.getMapSize();
     this.camera.aspect = width / height;
-    this.setRaise(this.raise);
+    this.applyViewOffset();
     this.renderer.setSize(width, height);
   };
 
-  /** Moves the image and not the camera, which keeps orbiting its target. */
-  private setRaise(pixels: number): void {
-    this.raise = pixels;
+  private getMapSize(): { width: number; height: number } {
     const { clientWidth, clientHeight } = this.container;
-    const width = Math.max(1, clientWidth || window.innerWidth);
-    const height = Math.max(1, clientHeight || window.innerHeight);
-    this.camera.setViewOffset(width, height, 0, pixels, width, height);
+    return {
+      width: Math.max(1, clientWidth || window.innerWidth),
+      height: Math.max(1, clientHeight || window.innerHeight),
+    };
+  }
+
+  /** Moves the image and not the camera, which keeps orbiting its target. */
+  private applyViewOffset(): void {
+    const { width, height } = this.getMapSize();
+    const { x, y } = this.viewOffset;
+    this.camera.setViewOffset(width, height, -x, -y, width, height);
+  }
+
+  private updateViewOffset(dt: number): void {
+    const { left, bottom } = this.getCoveredEdges();
+    const goal = new THREE.Vector2(left / 2, -bottom / 2);
+    if (this.viewOffset.equals(goal)) return;
+    this.viewOffset.lerp(goal, this.isViewPlaced ? Math.min(1, dt * 5) : 1);
+    if (this.viewOffset.distanceTo(goal) < 0.5) this.viewOffset.copy(goal);
+    this.applyViewOffset();
+  }
+
+  /** Size of the part of the map that the panel leaves free. */
+  private getFreeSize(): { width: number; height: number } {
+    const { width, height } = this.getMapSize();
+    const { left, bottom } = this.getCoveredEdges();
+    return {
+      width: Math.max(1, width - left),
+      height: Math.max(1, height - bottom),
+    };
+  }
+
+  /** The height of the panel does not count, because it changes often. */
+  private getOverviewPosition(): THREE.Vector3 {
+    const aspect = this.getFreeSize().width / this.getMapSize().height;
+    return aspect < NARROW_ASPECT ? NARROW_CAMERA_POS : DEFAULT_CAMERA_POS;
   }
 
   private handlePointerDown = (e: PointerEvent): void => {
@@ -465,9 +506,8 @@ export class CampusScene {
 
   /**
    * Smoothly flies the OrbitControls camera to frame a building by ID and selects it.
-   * The building is centered at the height `screenY`, or in the middle of the map.
    */
-  focusBuilding(id: string, screenY?: number): void {
+  focusBuilding(id: string): void {
     const entry = this.buildingMap.get(id);
     if (!entry) return;
 
@@ -478,8 +518,6 @@ export class CampusScene {
     this.moveCamera({
       target: entry.center.clone(),
       pos: entry.center.clone().add(offset),
-      raise:
-        screenY === undefined ? 0 : this.container.clientHeight / 2 - screenY,
     });
   }
 
@@ -499,11 +537,11 @@ export class CampusScene {
   }
 
   /**
-   * Smoothly resets the camera back to the default full-campus diorama angle.
+   * Smoothly resets the camera back to the view of the whole campus.
    */
   resetCamera(): void {
     this.moveCamera({
-      pos: DEFAULT_CAMERA_POS.clone(),
+      pos: this.getOverviewPosition().clone(),
       target: DEFAULT_CAMERA_TARGET.clone(),
     });
   }
@@ -562,9 +600,10 @@ export class CampusScene {
     const north = Math.min(person.z, center.z - radius);
     const south = Math.max(person.z, center.z + radius);
     const span = Math.hypot(east - west, south - north);
+    const free = this.getFreeSize();
     const halfView =
       Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) *
-      Math.min(1, this.camera.aspect);
+      (Math.min(free.width, free.height) / this.getMapSize().height);
     this.flyTo(
       new THREE.Vector3((west + east) / 2, 0, (north + south) / 2),
       THREE.MathUtils.clamp(
@@ -706,18 +745,12 @@ export class CampusScene {
       const tgtStep = Math.min(1, dt * 5.0);
       this.camera.position.lerp(this.cameraGoal.pos, posStep);
       this.controls.target.lerp(this.cameraGoal.target, tgtStep);
-      const raise = this.cameraGoal.raise ?? 0;
-      if (this.raise !== raise) {
-        const next = THREE.MathUtils.lerp(this.raise, raise, tgtStep);
-        this.setRaise(Math.abs(raise - next) < 0.5 ? raise : next);
-      }
-      if (
-        this.raise === raise &&
-        this.camera.position.distanceTo(this.cameraGoal.pos) < 0.8
-      ) {
+      if (this.camera.position.distanceTo(this.cameraGoal.pos) < 0.8) {
         this.cameraGoal = null;
       }
     }
+    this.updateViewOffset(dt);
+    this.isViewPlaced = this.buildResult !== null;
 
     this.controls.update();
 

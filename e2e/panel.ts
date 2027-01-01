@@ -11,6 +11,9 @@ export const guide = (page: Page): Locator =>
 export const returnStrip = (page: Page): Locator =>
   page.getByRole('button', { name: /^Navegando a/ });
 
+export const selectedLabel = (page: Page): Locator =>
+  page.locator('.campus-label-pill.is-selected');
+
 /** Its text ends with how many people share once there is a connection. */
 export const peopleButton = (page: Page): Locator =>
   page.locator('#btn-people');
@@ -41,4 +44,35 @@ export async function searchFromGuide(page: Page): Promise<void> {
   await guide(page)
     .getByRole('button', { name: 'Buscar otro edificio' })
     .click();
+}
+
+/** A touch would stop the view while it moves, or land on another building. */
+export async function waitForStillView(label: Locator): Promise<void> {
+  await expect(async () => {
+    const before = await label.boundingBox();
+    await label.page().waitForTimeout(700);
+    expect(before).not.toBeNull();
+    expect(await label.boundingBox()).toEqual(before);
+  }).toPass();
+}
+
+/** On a phone, from the middle of the map above the panel, whose height changes. */
+export async function positionInView(
+  label: Locator
+): Promise<{ x: number; y: number }> {
+  const { x, y } = (await label.boundingBox())!;
+  const { y: freeHeight } = (await panel(label.page()).boundingBox())!;
+  return { x, y: y - freeHeight / 2 };
+}
+
+export async function expectApart(a: Locator, b: Locator): Promise<void> {
+  await expect(async () => {
+    const [boxA, boxB] = [(await a.boundingBox())!, (await b.boundingBox())!];
+    const isApart =
+      boxA.x + boxA.width <= boxB.x ||
+      boxB.x + boxB.width <= boxA.x ||
+      boxA.y + boxA.height <= boxB.y ||
+      boxB.y + boxB.height <= boxA.y;
+    expect(isApart).toBe(true);
+  }).toPass({ timeout: 15_000 });
 }

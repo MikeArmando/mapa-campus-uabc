@@ -297,7 +297,7 @@ body.night-ui {
   --shadow-lg: var(--elevation-lg);
 }
 
-/* The same limits that `style.css` and `main.ts` use */
+/* The same limits that `style.css` uses to fold the navigation */
 @custom-variant compact {
   @media (max-width: 768px), (max-height: 500px) {
     @slot;

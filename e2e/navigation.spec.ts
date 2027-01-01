@@ -3,9 +3,11 @@ import {
   card,
   chooseBuilding,
   guide,
+  positionInView,
   returnStrip,
   searchFromGuide,
   waitForBuildings,
+  waitForStillView,
 } from './panel';
 import { startSharing } from './sharing';
 
@@ -134,7 +136,8 @@ test('the guide folds to uncover the map', async ({ page }) => {
   });
 
   await test.step('after touching the map', async () => {
-    await page.mouse.click(30, 300);
+    await waitForStillView(destination(page));
+    await page.mouse.click(30, 100);
     await expect(stopButton).toBeHidden();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(guide(page)).toContainText('Hacia E45');
@@ -177,6 +180,7 @@ test.describe('on a phone on its side', () => {
     await notice(page).getByRole('button', { name: 'Aceptar' }).click();
     await expect(destination(page)).toBeInViewport();
     const stopButton = guide(page).getByRole('button', { name: 'Terminar' });
+    await waitForStillView(destination(page));
     await page.mouse.click(450, 60);
     await expect(stopButton).toBeHidden();
     await guide(page)
@@ -243,6 +247,7 @@ test.describe('on a desktop', () => {
     await askForDirections(page);
     await notice(page).getByRole('button', { name: 'Aceptar' }).click();
     await expect(destination(page)).toBeInViewport();
+    await waitForStillView(destination(page));
     await page.mouse.click(700, 100);
     await expect(guide(page).getByRole('button')).toHaveText([
       'Centrar en mí',
@@ -264,7 +269,7 @@ test('the navigation goes on after reloads, without centering the view on them',
   const building = page.locator('#labels-container').getByText('E25 (IIO)');
   await expect(building).toBeInViewport();
   await page.waitForTimeout(1000);
-  const initialView = (await building.boundingBox())!;
+  const initialView = await positionInView(building);
   await askForDirections(page);
   await notice(page).getByRole('button', { name: 'Aceptar' }).click();
   await expect(destination(page)).toBeInViewport();
@@ -284,7 +289,7 @@ test('the navigation goes on after reloads, without centering the view on them',
   await expect(ownFigure(page)).toBeVisible();
   await expect(notice(page)).toBeHidden();
   await page.waitForTimeout(1000);
-  const view = (await building.boundingBox())!;
+  const view = await positionInView(building);
   expect(Math.abs(view.x - initialView.x)).toBeLessThan(5);
   expect(Math.abs(view.y - initialView.y)).toBeLessThan(5);
 });
