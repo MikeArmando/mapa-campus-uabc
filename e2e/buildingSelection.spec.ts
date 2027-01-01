@@ -1,11 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { card, panel, results } from './panel';
 
-/** The panel leaves the lower half of the screen to the map. */
+/** The panel leaves the upper half of the screen to the map. */
 async function expectMapUncovered(page: Page): Promise<void> {
   await expect(results(page).first()).toBeHidden();
-  const { y, height } = (await panel(page).boundingBox())!;
-  expect(y + height).toBeLessThan(page.viewportSize()!.height / 2);
+  const { y } = (await panel(page).boundingBox())!;
+  expect(y).toBeGreaterThan(page.viewportSize()!.height / 2);
 }
 
 async function chooseCafeteria(page: Page): Promise<void> {
@@ -123,7 +123,7 @@ test.describe('on a small phone', () => {
   test.use({ viewport: { width: 375, height: 667 } });
 
   // E55 has one of the longest cards
-  test('the chosen building is below its card', async ({ page }) => {
+  test('the chosen building is above its card', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('searchbox', { name: /^Buscar edificio/ }).fill('E55');
     await results(page).first().click();
@@ -136,7 +136,7 @@ test.describe('on a small phone', () => {
         card(page).boundingBox(),
       ]);
       if (!labelBox || !cardBox) return null;
-      return labelBox.y - (cardBox.y + cardBox.height);
+      return cardBox.y - (labelBox.y + labelBox.height);
     };
     await expect.poll(gap).toBeGreaterThan(40);
   });

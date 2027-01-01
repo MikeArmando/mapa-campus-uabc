@@ -26,7 +26,8 @@
     <!-- Viñeta suave estilo papel de cuento -->
     <div id="storybook-vignette"></div>
 
-    <div class="ui-sidebar">
+    <!-- On a phone the messages go below the sharing banner -->
+    <div class="top-stack">
       <!-- Sharing status while the Personas step is hidden -->
       <div
         id="presence-banner-root"
@@ -34,6 +35,16 @@
         aria-live="polite"
       ></div>
 
+      <!-- Notificaciones toast -->
+      <div
+        id="toast-box"
+        class="hidden glass-panel toast-box fade-in-up"
+        role="status"
+        aria-live="polite"
+      ></div>
+    </div>
+
+    <div class="ui-sidebar">
       <!-- A single panel that shows one step at a time -->
       <aside
         id="panel"
@@ -145,6 +156,9 @@
           class="hidden flex min-h-0 flex-col"
         ></div>
       </aside>
+
+      <!-- Map controls. On a phone they move with the panel -->
+      <div id="settings-toolbar-root" class="bottom-toolbar-slot"></div>
     </div>
 
     <!-- Insignia superior derecha (coordenadas / vista) -->
@@ -154,37 +168,23 @@
       </div>
     </div>
 
-    <!-- En móvil, estos elementos se apilan para que ninguno tape a otro -->
-    <div id="bottom-stack" class="bottom-stack">
-      <!-- Barra inferior de ajustes visuales y cámara -->
-      <div id="settings-toolbar-root" class="bottom-toolbar-slot"></div>
-
-      <!-- Atribución de OpenStreetMap y aviso de privacidad -->
-      <footer class="osm-attribution glass-panel">
-        Datos base ©
-        <a
-          href="https://www.openstreetmap.org/copyright"
-          target="_blank"
-          rel="noopener noreferrer"
-          >OpenStreetMap</a
-        >
-        contributors ·
-        <a href="/privacidad.html" target="_blank" rel="noopener"
-          >Aviso de privacidad</a
-        >
-      </footer>
-    </div>
+    <!-- Atribución de OpenStreetMap y aviso de privacidad -->
+    <footer class="osm-attribution glass-panel">
+      Datos base ©
+      <a
+        href="https://www.openstreetmap.org/copyright"
+        target="_blank"
+        rel="noopener noreferrer"
+        >OpenStreetMap</a
+      >
+      contributors ·
+      <a href="/privacidad.html" target="_blank" rel="noopener"
+        >Aviso de privacidad</a
+      >
+    </footer>
 
     <!-- Raíz de modales (avisos de privacidad y de navegación) -->
     <div id="modal-root"></div>
-
-    <!-- Notificaciones toast -->
-    <div
-      id="toast-box"
-      class="hidden glass-panel toast-box fade-in-up"
-      role="status"
-      aria-live="polite"
-    ></div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -10,7 +10,7 @@ import '@fontsource/nunito/800.css';
 import './index.css';
 import './style.css';
 import { CAMPUS_CENTER } from './geo/georef';
-import { CampusScene } from './scene/CampusScene';
+import { CampusScene, type CoveredEdges } from './scene/CampusScene';
 import {
   forgetSession,
   getSession,
@@ -383,7 +383,6 @@ async function bootstrap(): Promise<void> {
     requireElement<HTMLButtonElement>('btn-toggle-drawer');
   const controlDrawer = requireElement<HTMLDivElement>('control-drawer');
   const panelRoot = requireElement<HTMLElement>('panel');
-  const mapControls = requireElement<HTMLDivElement>('bottom-stack');
   const strip = requireElement<HTMLButtonElement>('navigation-strip');
   const stripText = requireElement<HTMLSpanElement>('navigation-strip-text');
 
@@ -422,14 +421,16 @@ async function bootstrap(): Promise<void> {
   let selected: BuildingProperties | null = null;
   let cameFromResults = false;
 
-  const isPhone = (): boolean =>
-    window.matchMedia('(max-width: 768px)').matches;
+  /** The same limits that `style.css` uses to put the panel at the bottom. */
+  const phoneLayout = window.matchMedia(
+    '(max-width: 568px), (max-width: 768px) and (min-height: 501px)'
+  );
 
-  /** On a phone the panel is above, so the building goes in the map below it. */
-  const focusBuilding = (id: string): void => {
-    const top = panelRoot.getBoundingClientRect().bottom;
-    const bottom = mapControls.getBoundingClientRect().top;
-    scene.focusBuilding(id, isPhone() ? (top + bottom) / 2 : undefined);
+  const getCoveredEdges = (): CoveredEdges => {
+    const { right, height } = panelRoot.getBoundingClientRect();
+    return phoneLayout.matches
+      ? { left: 0, bottom: height }
+      : { left: right, bottom: 0 };
   };
 
   const setSelected = (building: BuildingProperties | null): void => {
@@ -508,6 +509,7 @@ async function bootstrap(): Promise<void> {
     buildingPeopleRoot,
     {
       initialSettings,
+      getCoveredEdges,
       onSelectBuilding: (building) => {
         if (building) showBuilding(building);
         else if (panel.current === 'navigation') guidance.foldPanel();
@@ -534,7 +536,7 @@ async function bootstrap(): Promise<void> {
     isSharing: () => isSharing,
     onLocatingChange: (active) => {
       settingsToolbar.setLocating(active);
-      if (!active || !isPhone()) return;
+      if (!active || !phoneLayout.matches) return;
       // Uncovers the map, where the person will appear
       if (panel.current === 'people') {
         goToStart({ keepFocusOutside: true });
@@ -555,7 +557,7 @@ async function bootstrap(): Promise<void> {
   searchPanel = new SearchPanel(searchRoot, {
     onSelectBuilding: (building) => {
       showBuilding(building, true);
-      focusBuilding(building.id);
+      scene.focusBuilding(building.id);
     },
     onFilterChange: (matchingIds) => {
       scene.setSearchHighlight(matchingIds);
@@ -565,7 +567,7 @@ async function bootstrap(): Promise<void> {
   buildingCard = new BuildingCard(requireElement('building-card-root'), {
     onBack: showResults,
     onClose: goToStart,
-    onFocusBuilding: focusBuilding,
+    onFocusBuilding: (id) => scene.focusBuilding(id),
     onNavigate: guidance.navigateTo,
     onCopyLink: (url) => {
       void copyTextToClipboard(url).then((copied) => {
@@ -657,7 +659,7 @@ async function bootstrap(): Promise<void> {
       const target = buildings.find((b) => b.id === initialBuildingId);
       if (target) {
         showBuilding(target);
-        focusBuilding(target.id);
+        scene.focusBuilding(target.id);
       } else {
         showToast(`Edificio "${initialBuildingId}" no encontrado en el mapa.`);
       }

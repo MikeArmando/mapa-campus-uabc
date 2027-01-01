@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { peopleButton, waitForBuildings } from './panel';
+import { panel, peopleButton, positionInView, waitForBuildings } from './panel';
 import { startSharing } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
@@ -31,10 +31,9 @@ async function openMap(page: Page): Promise<void> {
 async function expectCentered(page: Page): Promise<void> {
   await expect(async () => {
     const box = (await ownFigure(page).boundingBox())!;
+    const { y: freeHeight } = (await panel(page).boundingBox())!;
     expect(Math.abs(box.x + box.width / 2 - PHONE.width / 2)).toBeLessThan(40);
-    expect(Math.abs(box.y + box.height / 2 - PHONE.height / 2)).toBeLessThan(
-      120
-    );
+    expect(Math.abs(box.y + box.height / 2 - freeHeight / 2)).toBeLessThan(120);
   }).toPass({ timeout: 15_000 });
 }
 
@@ -57,13 +56,13 @@ test('a reload keeps the own location on until the person turns it off', async (
 }) => {
   await openMap(page);
   const building = page.locator('#labels-container').getByText('E25 (IIO)');
-  const initialView = (await building.boundingBox())!;
+  const initialView = await positionInView(building);
   await locateButton(page).click();
   await expectCentered(page);
 
   await page.reload();
   await expect(ownFigure(page)).toBeVisible();
-  const view = (await building.boundingBox())!;
+  const view = await positionInView(building);
   expect(Math.abs(view.x - initialView.x)).toBeLessThan(5);
   expect(Math.abs(view.y - initialView.y)).toBeLessThan(5);
   await expect(locateButton(page)).toHaveAttribute('aria-pressed', 'true');

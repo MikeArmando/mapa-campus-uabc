@@ -1,5 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { card, panel, waitForBuildings } from './panel';
+import { expect, test, type Page } from '@playwright/test';
+import { card, expectApart, panel, waitForBuildings } from './panel';
 
 const toolbar = (page: Page) => page.getByRole('toolbar');
 const button = (page: Page, name: string) =>
@@ -9,18 +9,6 @@ const menuButton = (page: Page) => button(page, 'Opciones del mapa');
 const labelsToggle = (page: Page) => button(page, 'Etiquetas');
 const lightModeToggle = (page: Page) => button(page, 'Modo ligero');
 const resetButton = (page: Page) => button(page, 'Restablecer cámara');
-
-async function expectApart(a: Locator, b: Locator): Promise<void> {
-  await expect(async () => {
-    const [boxA, boxB] = [(await a.boundingBox())!, (await b.boundingBox())!];
-    const isApart =
-      boxA.x + boxA.width <= boxB.x ||
-      boxB.x + boxB.width <= boxA.x ||
-      boxA.y + boxA.height <= boxB.y ||
-      boxB.y + boxB.height <= boxA.y;
-    expect(isApart).toBe(true);
-  }).toPass({ timeout: 15_000 });
-}
 
 test('the options stay in a menu, except for the own location', async ({
   page,

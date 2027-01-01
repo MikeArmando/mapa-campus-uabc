@@ -11,7 +11,7 @@ interface LabelItem {
   hasKnownName: boolean;
 }
 
-const MAX_LABEL_DISTANCE = 1250;
+const MAX_LABEL_DISTANCE = 2100;
 const PADDING_PX = 6;
 
 const labelText = ({ properties }: BuildingMeshEntry): string =>

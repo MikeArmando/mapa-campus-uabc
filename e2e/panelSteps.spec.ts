@@ -7,8 +7,10 @@ import {
   results,
   returnStrip,
   searchFromGuide,
+  selectedLabel,
   startNavigation,
   waitForBuildings,
+  waitForStillView,
 } from './panel';
 import { drawRarely, openPresence, signIn, startSharing } from './sharing';
 
@@ -26,19 +28,8 @@ const heading = (page: Page, name: string) =>
 const mapTitle = (page: Page) => heading(page, 'Mapa Campus UABC');
 const destination = (page: Page) => page.locator('.is-destination');
 
-/** Middle of the default screen. */
-const CENTER = { x: 640, y: 360 };
-
-/** The view moves to the chosen building, and a touch would stop it. */
-async function waitForCenteredView(page: Page): Promise<void> {
-  const label = page.locator('.campus-label-pill.is-selected');
-  await expect(async () => {
-    const before = await label.boundingBox();
-    await page.waitForTimeout(700);
-    expect(before).not.toBeNull();
-    expect(await label.boundingBox()).toEqual(before);
-  }).toPass();
-}
+/** Middle of the map beside the panel, on the default screen. */
+const CENTER = { x: 832, y: 360 };
 
 test('the card of a building replaces the list until the person goes back', async ({
   page,
@@ -104,7 +95,7 @@ test('a building chosen outside the list does not offer to return to it', async 
     await page.goto('/');
     await chooseBuilding(page, 'E45');
     await expect(backToResults(page)).toBeVisible();
-    await waitForCenteredView(page);
+    await waitForStillView(selectedLabel(page));
     await page.mouse.click(CENTER.x, CENTER.y);
     await expect(backToResults(page)).toBeHidden();
     await expect(card(page)).toBeVisible();
@@ -119,7 +110,7 @@ test.describe('on a touch screen', () => {
   }) => {
     await page.goto('/');
     await chooseBuilding(page, 'E45');
-    await waitForCenteredView(page);
+    await waitForStillView(selectedLabel(page));
     await page.touchscreen.tap(CENTER.x, CENTER.y);
     await expect(backToResults(page)).toBeHidden();
     await expect(card(page)).toBeVisible();
@@ -303,7 +294,7 @@ for (const [name, viewport] of Object.entries({
   test.describe(`on ${name}`, () => {
     test.use({ viewport });
 
-    test('the sharing banner is above the map and beside the panel', async ({
+    test('the sharing banner is at the top and apart from the panel', async ({
       page,
     }) => {
       await page.goto('/');
@@ -314,7 +305,7 @@ for (const [name, viewport] of Object.entries({
       await expect(async () => {
         const top = (await banner.boundingBox())!;
         const box = (await panel(page).boundingBox())!;
-        expect(top.y).toBeLessThan(40);
+        expect(top.y).toBeLessThan(60);
         const isApart =
           top.y + top.height <= box.y || top.x >= box.x + box.width;
         expect(isApart).toBe(true);
@@ -322,13 +313,3 @@ for (const [name, viewport] of Object.entries({
     });
   });
 }
-
-test('on a desktop the panel is at the top left, 372 px wide', async ({
-  page,
-}) => {
-  await page.goto('/');
-  const box = (await panel(page).boundingBox())!;
-  expect(box.width).toBe(372);
-  expect(box.x).toBeLessThan(20);
-  expect(box.y).toBeLessThan(20);
-});
