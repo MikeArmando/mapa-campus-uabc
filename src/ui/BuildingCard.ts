@@ -19,7 +19,7 @@ export interface ShowBuildingOptions {
 }
 
 const SHORT_BUTTON =
-  'short:flex-auto short:gap-1 short:px-2 short:text-label-md short:whitespace-nowrap short:[&>svg]:size-icon-sm';
+  'short:flex-auto short:gap-1 short:px-1 short:text-label-md short:whitespace-nowrap short:[&>svg]:size-icon-sm';
 
 const NO_INFORMATION = 'Sin información por ahora';
 
@@ -150,7 +150,7 @@ export class BuildingCard {
     return el(
       'div',
       {
-        className: 'flex shrink-0 flex-col gap-4 short:flex-row short:gap-2',
+        className: 'flex shrink-0 flex-col gap-4 short:flex-row short:gap-1',
       },
       ...(isDestination
         ? []
@@ -168,7 +168,7 @@ export class BuildingCard {
           ]),
       el(
         'div',
-        { className: 'grid flex-auto grid-cols-[1fr_1fr] gap-2' },
+        { className: 'grid flex-auto grid-cols-[1fr_1fr] gap-2 short:gap-1' },
         copyBtn,
         el(
           'button',

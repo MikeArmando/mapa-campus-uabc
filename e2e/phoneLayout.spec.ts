@@ -201,6 +201,21 @@ for (const [name, viewport] of Object.entries({
   });
 }
 
+test.describe('on a small phone with little height', () => {
+  test.use({ viewport: { width: 320, height: 480 } });
+
+  test('every action of the card is inside the screen', async ({ page }) => {
+    await page.goto('/');
+    await chooseBuilding(page, 'E40');
+    for (const name of ['Cómo llegar', 'Copiar enlace', 'Centrar']) {
+      const action = card(page).getByRole('button', { name, exact: true });
+      const { left, right } = await edgesOf(action);
+      expect(left).toBeGreaterThanOrEqual(16);
+      expect(right).toBeLessThanOrEqual(304);
+    }
+  });
+});
+
 test.describe('on half of a phone screen', () => {
   test.use({ viewport: { width: 360, height: 400 } });
 
