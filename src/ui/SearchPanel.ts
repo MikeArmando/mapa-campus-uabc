@@ -89,7 +89,6 @@ export class SearchPanel {
   private buildings: BuildingProperties[] = [];
   private query = '';
   private activeCategory: 'all' | BuildingCategory = 'all';
-  private selectedId: string | null = null;
 
   private readonly inputEl = el('input', {
     type: 'search',
@@ -118,7 +117,6 @@ export class SearchPanel {
   private readonly chips = new Map(
     CATEGORY_ORDER.map((cat) => [cat, this.createCategoryChip(cat)])
   );
-  private readonly items = new Map<string, HTMLButtonElement>();
   private readonly countLabelEl = el('div', {
     className: 'text-body-sm text-secondary',
   });
@@ -175,9 +173,13 @@ export class SearchPanel {
     this.renderList();
   }
 
-  public setSelectedId(id: string | null): void {
-    this.selectedId = id;
-    this.updateSelectedItem();
+  /** Shows every building again, from the top if the list is visible. */
+  public reset(): void {
+    this.inputEl.value = '';
+    this.activeCategory = 'all';
+    this.updateCategoryChips();
+    this.setQuery('');
+    this.listContainerEl.scrollTop = 0;
   }
 
   private setQuery(query: string): void {
@@ -213,12 +215,6 @@ export class SearchPanel {
     }
   }
 
-  private updateSelectedItem(): void {
-    for (const [id, item] of this.items) {
-      item.toggleAttribute('data-selected', id === this.selectedId);
-    }
-  }
-
   private renderList(): void {
     const filtered = this.buildings.filter(
       (b) =>
@@ -235,7 +231,6 @@ export class SearchPanel {
       filtered.length === 1 ? 'edificio encontrado' : 'edificios'
     }`;
 
-    this.items.clear();
     if (filtered.length === 0) {
       this.listContainerEl.replaceChildren(
         el(
@@ -246,15 +241,13 @@ export class SearchPanel {
       );
       return;
     }
-    for (const building of filtered) {
-      this.items.set(building.id, this.renderItem(building));
-    }
-    this.updateSelectedItem();
-    this.listContainerEl.replaceChildren(...this.items.values());
+    this.listContainerEl.replaceChildren(
+      ...filtered.map((building) => this.renderItem(building))
+    );
   }
 
   private renderItem(building: BuildingProperties): HTMLButtonElement {
-    const { id, name, category } = building;
+    const { name, category } = building;
     const text = el(
       'div',
       { className: 'min-w-0 flex-1' },
@@ -290,11 +283,8 @@ export class SearchPanel {
       {
         type: 'button',
         className:
-          'building-item flex min-h-[52px] w-full shrink-0 cursor-pointer items-center gap-3 rounded-md border-0 bg-transparent px-2 py-1 text-left font-body text-primary transition-colors hover:bg-control-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus data-selected:-outline-offset-6 data-selected:bg-control-hover data-selected:inset-ring-2 data-selected:inset-ring-(--border-accent) [&>svg]:size-[28px]',
-        onclick: () => {
-          this.setSelectedId(id);
-          this.options.onSelectBuilding(building);
-        },
+          'building-item flex min-h-[52px] w-full shrink-0 cursor-pointer items-center gap-3 rounded-md border-0 bg-transparent px-2 py-1 text-left font-body text-primary transition-colors hover:bg-control-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus [&>svg]:size-[28px]',
+        onclick: () => this.options.onSelectBuilding(building),
       },
       createIcon(CATEGORY_ICONS[category]),
       text

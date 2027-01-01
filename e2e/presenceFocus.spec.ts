@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { peopleButton } from './panel';
 import { signIn, startSharing } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721 };
@@ -18,20 +19,20 @@ test('presence updates keep the keyboard focus', async ({ page, context }) => {
 
   const panel = page.locator('#presence-panel-root');
   const banner = page.locator('#presence-banner-root');
-  const count = page.locator('#stat-people');
-  await expect(count).toHaveText('1 persona compartiendo');
+  const count = peopleButton(page);
+  await expect(count).toHaveText('Personas · 1');
   await expect(panel).toContainText('±8 m');
 
   await test.step('in the panel when the count changes', async () => {
     const stop = panel.getByRole('button', { name: 'Detener' });
     await stop.focus();
     await page.request.post('/api/dev/simulate', { data: { count: 5 } });
-    await expect(count).toHaveText('6 personas compartiendo');
+    await expect(count).toHaveText('Personas · 6');
     await expect(stop).toBeFocused();
   });
 
   await test.step('in the banner when the accuracy changes', async () => {
-    await page.getByRole('tab', { name: 'Explorar' }).click();
+    await page.getByRole('button', { name: 'Cerrar Personas' }).click();
     const stop = banner.getByRole('button', { name: 'Detener' });
     await stop.focus();
     await context.setGeolocation({ ...LIBRARY, accuracy: 20 });

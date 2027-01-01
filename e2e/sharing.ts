@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 export async function openPresence(page: Page): Promise<void> {
-  await page.getByRole('tab', { name: 'Personas' }).click();
+  await page.getByRole('button', { name: /^Personas/ }).click();
 }
 
 /**

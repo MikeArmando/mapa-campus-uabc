@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { BUILD_URL } from '../playwright.config';
+import { waitForBuildings } from './panel';
 
 function publishedPolicy(): string {
   const headers = readFileSync('public/_headers', 'utf8');
@@ -28,7 +29,7 @@ test('the published pages work under their security policy', async ({
   });
 
   await page.goto(BUILD_URL);
-  await expect(page.locator('#stat-buildings')).not.toHaveText('0 edificios');
+  await waitForBuildings(page);
   await page.evaluate(() => document.fonts.ready);
   expect(blocked).toEqual([]);
 

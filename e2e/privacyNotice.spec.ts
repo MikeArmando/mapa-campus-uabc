@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { GOOGLE_URL } from '../playwright.config';
+import { waitForBuildings } from './panel';
 import { openPresence, signIn } from './sharing';
 
 for (const [name, viewport] of Object.entries({
@@ -119,7 +120,7 @@ test('Google is contacted only when the person signs in', async ({ page }) => {
     url.startsWith(GOOGLE_URL) || url.includes('google.com');
 
   await page.goto('/');
-  await expect(page.locator('#stat-buildings')).not.toHaveText('0 edificios');
+  await waitForBuildings(page);
   await openPresence(page);
   await expect(
     page.getByRole('link', { name: 'Iniciar sesión con Google' })

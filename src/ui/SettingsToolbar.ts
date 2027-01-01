@@ -95,8 +95,9 @@ export class SettingsToolbar {
       );
       if (!isInside) this.setMenuOpen(false);
     });
-    document.addEventListener('keydown', ({ key }) => {
-      if (key !== 'Escape' || !this.isMenuOpen()) return;
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !this.isMenuOpen()) return;
+      event.preventDefault(); // Keeps the step of the panel
       this.setMenuOpen(false);
       this.menuButton.focus();
     });

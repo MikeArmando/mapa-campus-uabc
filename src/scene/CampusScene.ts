@@ -39,7 +39,7 @@ export interface CampusSceneOptions {
 interface CameraGoal {
   pos: THREE.Vector3;
   target: THREE.Vector3;
-  /** Pixels the view is raised, to clear what covers the bottom of the map. */
+  /** Pixels the view is raised, to clear what covers part of the map. */
   raise?: number;
 }
 

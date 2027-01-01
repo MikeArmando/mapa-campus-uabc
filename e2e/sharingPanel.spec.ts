@@ -25,19 +25,19 @@ test('one state and one button to stop are always visible while sharing', async 
     await expect(stop).toBeInViewport({ ratio: 1 });
   };
 
-  await test.step('in the Presence panel', expectOneOfEach);
+  await test.step('in the Personas step', expectOneOfEach);
 
-  await test.step('in the Explore panel', async () => {
-    await page.getByRole('tab', { name: 'Explorar' }).click();
+  await test.step('in the search', async () => {
+    await page.getByRole('button', { name: 'Cerrar Personas' }).click();
     await expectOneOfEach();
   });
 
-  await test.step('with the panel closed, below the header', async () => {
+  await test.step('with the search folded, apart from the panel', async () => {
     await page.getByRole('button', { name: 'Mostrar u ocultar panel' }).click();
     await expectOneOfEach();
-    const header = (await page.locator('#map-header').boundingBox())!;
+    const { y } = (await page.locator('#panel').boundingBox())!;
     const button = (await stop.boundingBox())!;
-    expect(button.y).toBeGreaterThan(header.y + header.height);
+    expect(button.y + button.height).toBeLessThan(y);
   });
 
   await stop.click();

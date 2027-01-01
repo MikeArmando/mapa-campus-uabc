@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { BUILD_URL } from '../playwright.config';
+import { waitForBuildings } from './panel';
 
 test('the published map only contacts its own origin', async ({ page }) => {
   const otherOrigins = new Set<string>();
@@ -11,7 +12,7 @@ test('the published map only contacts its own origin', async ({ page }) => {
   });
 
   await page.goto(BUILD_URL);
-  await expect(page.locator('#stat-buildings')).not.toHaveText('0 edificios');
+  await waitForBuildings(page);
   await page.evaluate(() => document.fonts.ready);
 
   expect([...otherOrigins]).toEqual([]);

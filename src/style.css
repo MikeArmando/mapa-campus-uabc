@@ -16,6 +16,7 @@
   --input-bg: rgba(255, 255, 255, 0.75);
   --surface-subtle: rgba(38, 30, 53, 0.06);
   --divider: rgba(38, 30, 53, 0.14);
+  --panel-width: 372px;
 }
 
 body.night-ui {
@@ -449,8 +450,10 @@ body.night-ui #storybook-vignette {
   top: 12px;
   left: 12px;
   z-index: 20;
-  width: 348px;
+  width: var(--panel-width);
   max-width: calc(100vw - 24px);
+  /* Ends above the map controls */
+  max-height: calc(100vh - 88px);
   display: flex;
   flex-direction: column;
   gap: var(--spacing-2);
@@ -667,20 +670,7 @@ body.night-ui .chip-btn {
   border-color: var(--accent);
 }
 
-/* Tarjeta flotante de edificio */
-.building-card-slot {
-  position: fixed;
-  right: 14px;
-  bottom: 94px;
-  z-index: 25;
-  width: 316px;
-  max-width: calc(100vw - 24px);
-  pointer-events: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
+/* Steps of the panel */
 .building-navigate {
   margin-top: 12px;
 }
@@ -700,9 +690,10 @@ body.night-ui .chip-btn {
 }
 
 .building-card {
-  pointer-events: auto;
-  border-radius: 20px;
-  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 16px;
 }
 
 .building-card-head {
@@ -712,8 +703,18 @@ body.night-ui .chip-btn {
   gap: 10px;
 }
 
+.building-card-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.building-card-body {
+  overflow-y: auto;
+}
+
 .building-card-title {
   margin: 0;
+  outline: none;
   font-size: 17px;
   font-weight: 700;
   line-height: 1.2;
@@ -763,10 +764,13 @@ body.night-ui .chip-btn {
   margin-top: 12px;
 }
 
+.navigation-panel,
+.person-card {
+  overflow-y: auto;
+}
+
 .person-card {
   position: relative;
-  display: flex;
-  flex-direction: column;
   align-items: center;
   padding: 18px 16px;
 }
@@ -963,16 +967,17 @@ body.night-ui .note-text {
   border-color: var(--danger);
 }
 
+/* Beside the panel */
 .presence-banner-slot {
+  position: fixed;
+  top: 12px;
+  left: calc(var(--panel-width) + 24px);
+  right: 12px;
   display: flex;
 }
 
 /* The panel already shows the state and the button to stop */
-.ui-sidebar:has(#control-drawer:not(.hidden) #panel-presence-view:not(.hidden))
-  .presence-banner-slot {
-  display: none;
-}
-
+.presence-banner-slot:has(+ [data-current='people']),
 .presence-banner-slot:empty {
   display: none;
 }
@@ -1235,22 +1240,6 @@ body.night-ui .note-text {
   max-width: calc(100vw - 24px);
 }
 
-.pulse-dot {
-  animation: pulseDot 2s infinite ease-in-out;
-}
-
-@keyframes pulseDot {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.3);
-    opacity: 0.65;
-  }
-}
-
 .fade-in-up {
   animation: fadeInUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
@@ -1330,23 +1319,8 @@ body.night-ui .note-text {
 }
 
 @media (max-height: 500px) {
-  /* La ficha del edificio cabe en la pantalla y sus datos se desplazan */
-  .bottom-stack,
-  .building-card-slot {
-    top: 12px;
-    justify-content: flex-end;
-  }
-
-  .building-card-slot,
-  #building-card-root,
-  #building-card-root > .building-card {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
-
-  .building-card-body {
-    overflow-y: auto;
+  .ui-sidebar {
+    max-height: calc(100vh - 104px);
   }
 
   /* Las acciones quedan a la vista, en una sola fila */
@@ -1380,27 +1354,36 @@ body.night-ui .note-text {
   .building-card-footer .wide-label {
     display: none;
   }
+}
 
-  /* No caben los dos: la ficha vuelve al plegar el panel de navegación */
-  #navigation-root:has(.navigation-panel:not(.is-folded))
-    ~ #building-card-root {
+/* Leaves the map below the panel in view */
+@media (max-width: 768px) and (min-height: 501px) {
+  .ui-sidebar {
+    max-height: calc(50vh + 68px);
+  }
+}
+
+/* On a narrower screen, the sharing banner reaches the badge */
+@media (max-width: 1240px) {
+  body:has(.sharing-pill) .top-right-badge {
     display: none;
   }
 }
 
 /* Responsivo para móvil */
 @media (max-width: 768px) {
-  /* Leaves the button to stop sharing uncovered */
-  body:has(.sharing-pill) .toast-box {
-    top: 128px;
-  }
-
   .top-right-badge {
     display: none;
   }
 
   .ui-sidebar {
     width: calc(100vw - 24px);
+  }
+
+  /* The banner goes above the panel, which moves down */
+  .presence-banner-slot {
+    position: static;
+    justify-content: center;
   }
 
   .bottom-stack {
@@ -1418,13 +1401,6 @@ body.night-ui .note-text {
 
   .bottom-stack > * {
     pointer-events: auto;
-  }
-
-  .bottom-stack > .building-card-slot {
-    position: static;
-    width: calc(100% - 8px);
-    max-width: none;
-    pointer-events: none;
   }
 
   .bottom-toolbar-slot {

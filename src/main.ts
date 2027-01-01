@@ -40,6 +40,7 @@ import { PersonCard } from './ui/PersonCard';
 import { PresenceControls } from './ui/PresenceControls';
 import { SearchPanel } from './ui/SearchPanel';
 import { SettingsToolbar } from './ui/SettingsToolbar';
+import { StepPanel, type ShowStepOptions, type Step } from './ui/StepPanel';
 
 function requireElement<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -104,6 +105,8 @@ interface GuidanceOptions {
   isSharing: () => boolean;
   onLocatingChange: (active: boolean) => void;
   onNavigationStart: () => void;
+  onNavigationEnd: () => void;
+  onSearch: () => void;
 }
 
 function setupGuidance({
@@ -112,6 +115,8 @@ function setupGuidance({
   isSharing,
   onLocatingChange,
   onNavigationStart,
+  onNavigationEnd,
+  onSearch,
 }: GuidanceOptions) {
   const modalRoot = requireElement<HTMLDivElement>('modal-root');
   const panel = new NavigationPanel(
@@ -119,11 +124,14 @@ function setupGuidance({
     {
       onCenter: () => scene.focusOwnLocation(),
       onShowDestination: () => scene.focusDestination(),
+      onSearch,
       onStop: () => ownLocation.stop(),
     }
   );
 
   let destinationId: string | null = null;
+  /** Null until the buildings load. */
+  let destination: BuildingProperties | null = null;
   let needsView = false;
 
   const ownLocation = new OwnLocation({
@@ -131,8 +139,9 @@ function setupGuidance({
       onLocatingChange(active);
       if (active) return;
       destinationId = null;
+      destination = null;
       scene.setDestination(null);
-      panel.hide();
+      onNavigationEnd();
     },
     onLocation: (next) => {
       scene.setOwnLocation(next);
@@ -160,6 +169,7 @@ function setupGuidance({
 
   const showDestination = (building: BuildingProperties): void => {
     destinationId = building.id;
+    destination = building;
     panel.show(building);
     scene.setDestination(building.id);
   };
@@ -167,6 +177,7 @@ function setupGuidance({
   return {
     isLocating: () => ownLocation.isActive(),
     getDestinationId: () => destinationId,
+    getDestination: () => destination,
     toggleOwnLocation(): void {
       if (ownLocation.isActive()) {
         ownLocation.stop();
@@ -194,13 +205,14 @@ function setupGuidance({
         onAccept: () => {
           locate();
           if (!ownLocation.isActive()) return;
-          onNavigationStart();
           showDestination(building);
+          onNavigationStart();
           scene.focusDestination();
         },
       });
     },
     foldPanel: () => panel.fold(),
+    unfoldPanel: () => panel.unfold(),
     dispose: () => ownLocation.dispose(),
   };
 }
@@ -214,7 +226,7 @@ interface PresenceHandle {
 
 function setupPresence(
   scene: CampusScene,
-  personCard: PersonCard,
+  closeProfile: () => void,
   showToast: (message: string) => void,
   isLocating: () => boolean,
   onSharingChange: (sharing: boolean) => void,
@@ -224,8 +236,7 @@ function setupPresence(
   const presenceRoot = requireElement<HTMLDivElement>('presence-panel-root');
   const bannerRoot = requireElement<HTMLDivElement>('presence-banner-root');
   const modalRoot = requireElement<HTMLDivElement>('modal-root');
-  const statPeople = requireElement<HTMLSpanElement>('stat-people');
-  const statPeopleSlot = requireElement<HTMLSpanElement>('stat-people-slot');
+  const peopleText = requireElement<HTMLSpanElement>('btn-people-text');
 
   for (const el of document.querySelectorAll('[data-presence-ui]')) {
     el.classList.remove('hidden');
@@ -237,11 +248,8 @@ function setupPresence(
 
   /** Without a connection the count is unknown (`null`), so it is hidden. */
   const showPeopleCount = (count: number | null): void => {
-    statPeopleSlot.classList.toggle('hidden', count === null);
-    if (count === null) return;
-    statPeople.textContent = `${count} ${
-      count === 1 ? 'persona compartiendo' : 'personas compartiendo'
-    }`;
+    peopleText.textContent =
+      count === null ? 'Personas' : `Personas · ${count}`;
   };
 
   const expireSession = (): void => {
@@ -334,7 +342,7 @@ function setupPresence(
   return {
     reportNote: (id) => {
       const sent = presenceClient.reportNote(id);
-      if (sent) personCard.close();
+      if (sent) closeProfile();
       showToast(
         sent
           ? 'Nota reportada. Ya no la verás.'
@@ -363,11 +371,9 @@ async function bootstrap(): Promise<void> {
     'building-people-root'
   );
   const searchRoot = requireElement<HTMLDivElement>('search-panel-root');
-  const buildingCardRoot = requireElement<HTMLDivElement>('building-card-root');
   const settingsRoot = requireElement<HTMLDivElement>('settings-toolbar-root');
   const toastBox = requireElement<HTMLDivElement>('toast-box');
 
-  const statBuildings = requireElement<HTMLSpanElement>('stat-buildings');
   const coordsBadge = requireElement<HTMLDivElement>('coords-badge');
 
   const DEFAULT_COORDS_TEXT = `${CAMPUS_CENTER.lat.toFixed(4)}° N, ${Math.abs(CAMPUS_CENTER.lon).toFixed(4)}° O · Haz clic en un edificio para ver detalles`;
@@ -376,14 +382,10 @@ async function bootstrap(): Promise<void> {
   const btnToggleDrawer =
     requireElement<HTMLButtonElement>('btn-toggle-drawer');
   const controlDrawer = requireElement<HTMLDivElement>('control-drawer');
-  const mapHeader = requireElement<HTMLElement>('map-header');
-  const cardSlot = requireElement<HTMLDivElement>('building-card-slot');
-  const tabExplore = requireElement<HTMLButtonElement>('tab-explore');
-  const tabPresence = requireElement<HTMLButtonElement>('tab-presence');
-  const panelExploreView = requireElement<HTMLDivElement>('panel-explore-view');
-  const panelPresenceView = requireElement<HTMLDivElement>(
-    'panel-presence-view'
-  );
+  const panelRoot = requireElement<HTMLElement>('panel');
+  const mapControls = requireElement<HTMLDivElement>('bottom-stack');
+  const strip = requireElement<HTMLButtonElement>('navigation-strip');
+  const stripText = requireElement<HTMLSpanElement>('navigation-strip-text');
 
   let toastTimer: number | null = null;
   const showToast = (message: string): void => {
@@ -398,7 +400,7 @@ async function bootstrap(): Promise<void> {
     }, 3200);
   };
 
-  // Colapsar / expandir panel lateral
+  // Folds the search
   let drawerOpen = true;
   const setDrawerOpen = (open: boolean): void => {
     drawerOpen = open;
@@ -407,40 +409,85 @@ async function bootstrap(): Promise<void> {
   };
   btnToggleDrawer.addEventListener('click', () => setDrawerOpen(!drawerOpen));
 
-  // Tab switching (Explorar and Personas)
-  const setActiveTab = (tab: 'explore' | 'presence'): void => {
-    const isExplore = tab === 'explore';
-    tabExplore.setAttribute('aria-selected', String(isExplore));
-    tabPresence.setAttribute('aria-selected', String(!isExplore));
-    panelExploreView.classList.toggle('hidden', !isExplore);
-    panelPresenceView.classList.toggle('hidden', isExplore);
-  };
-
-  tabExplore.addEventListener('click', () => setActiveTab('explore'));
-  tabPresence.addEventListener('click', () => setActiveTab('presence'));
-
   const initialSettings: SceneSettings = {
     lowPower: false,
     showLabels: true,
   };
 
+  const panel = new StepPanel(panelRoot);
   let searchPanel!: SearchPanel;
   let buildingCard!: BuildingCard;
   let settingsToolbar!: SettingsToolbar;
   let isSharing = false;
+  let selected: BuildingProperties | null = null;
+  let cameFromResults = false;
 
   const isPhone = (): boolean =>
     window.matchMedia('(max-width: 768px)').matches;
 
-  const closeDrawerOnPhone = (): void => {
-    if (isPhone()) setDrawerOpen(false);
+  /** On a phone the panel is above, so the building goes in the map below it. */
+  const focusBuilding = (id: string): void => {
+    const top = panelRoot.getBoundingClientRect().bottom;
+    const bottom = mapControls.getBoundingClientRect().top;
+    scene.focusBuilding(id, isPhone() ? (top + bottom) / 2 : undefined);
   };
 
-  /** On a phone the card spans the screen, so the building goes above it. */
-  const focusBuilding = (id: string): void => {
-    const top = mapHeader.getBoundingClientRect().bottom;
-    const bottom = cardSlot.getBoundingClientRect().top;
-    scene.focusBuilding(id, isPhone() ? (top + bottom) / 2 : undefined);
+  const setSelected = (building: BuildingProperties | null): void => {
+    selected = building;
+    updateBuildingUrlParam(building ? building.id : null);
+    coordsBadge.textContent = building
+      ? `Seleccionado: ${building.shortName ?? building.name}`
+      : DEFAULT_COORDS_TEXT;
+  };
+
+  const updateStrip = (): void => {
+    const destination = guidance.getDestination();
+    const isAway =
+      panel.current === 'search' ||
+      (panel.current === 'building' && selected?.id !== destination?.id);
+    strip.classList.toggle('hidden', !destination || !isAway);
+    if (destination) {
+      stripText.textContent = `Navegando a ${destination.name}`;
+    }
+  };
+
+  const showStep = (step: Step, options?: ShowStepOptions): void => {
+    if (step !== 'building' && selected) {
+      scene.selectBuilding(null, false);
+      setSelected(null);
+    }
+    if (step !== 'person') personCard.close();
+    if (step === 'search') setDrawerOpen(true);
+    if (step === 'navigation') guidance.unfoldPanel();
+    panel.show(step, options);
+    updateStrip();
+  };
+
+  /** The start is the navigation while there is one. */
+  const goToStart = (options?: ShowStepOptions): void => {
+    showStep(guidance.getDestination() ? 'navigation' : 'search', options);
+    searchPanel.reset();
+  };
+
+  /** The list keeps the query and the filter. */
+  const showResults = (): void => showStep('search');
+
+  const showBuilding = (
+    building: BuildingProperties,
+    fromResults = false
+  ): void => {
+    cameFromResults = fromResults;
+    setSelected(building);
+    buildingCard.show(building, { hasBackButton: fromResults });
+    showStep('building');
+  };
+
+  const goBack = (): void => {
+    const step = panel.current;
+    if (step === 'navigation') return;
+    if (step === 'search' && !guidance.getDestination()) return;
+    if (step === 'building' && cameFromResults) showResults();
+    else goToStart();
   };
 
   let presence: PresenceHandle | null = null;
@@ -450,20 +497,10 @@ async function bootstrap(): Promise<void> {
       getPerson: (look) => scene.getPerson(look),
       portraitOf: (person) => scene.portraitOf(person),
       onReport: (id) => presence?.reportNote(id),
+      onClose: goToStart,
+      onLeave: () => goToStart({ keepFocusOutside: true }),
     }
   );
-
-  const handleBuildingSelected = (
-    building: BuildingProperties | null
-  ): void => {
-    personCard.close();
-    buildingCard.show(building);
-    searchPanel.setSelectedId(building ? building.id : null);
-    updateBuildingUrlParam(building ? building.id : null);
-    coordsBadge.textContent = building
-      ? `Seleccionado: ${building.shortName ?? building.name}`
-      : DEFAULT_COORDS_TEXT;
-  };
 
   const scene = new CampusScene(
     canvasContainer,
@@ -472,13 +509,24 @@ async function bootstrap(): Promise<void> {
     {
       initialSettings,
       onSelectBuilding: (building) => {
-        guidance.foldPanel();
-        handleBuildingSelected(building);
+        if (building) showBuilding(building);
+        else if (panel.current === 'navigation') guidance.foldPanel();
+        else if (panel.current === 'building' || panel.current === 'person') {
+          goToStart();
+        }
       },
-      onSelectPerson: (look) => personCard.open(look),
+      onSelectPerson: (look) => {
+        personCard.open(look);
+        showStep('person');
+      },
       onPeopleChange: () => personCard.refresh(),
     }
   );
+
+  // A touch sends it after the step changes, and it would take the focus away
+  canvasContainer.addEventListener('mousedown', (event) => {
+    if (panel.hasTitleFocus()) event.preventDefault();
+  });
 
   const guidance = setupGuidance({
     scene,
@@ -486,19 +534,27 @@ async function bootstrap(): Promise<void> {
     isSharing: () => isSharing,
     onLocatingChange: (active) => {
       settingsToolbar.setLocating(active);
-      if (active) closeDrawerOnPhone();
+      if (!active || !isPhone()) return;
+      // Uncovers the map, where the person will appear
+      if (panel.current === 'people') {
+        goToStart({ keepFocusOutside: true });
+      }
+      if (panel.current === 'search') setDrawerOpen(false);
     },
-    onNavigationStart: () => {
-      closeDrawerOnPhone();
-      scene.selectBuilding(null);
+    onNavigationStart: goToStart,
+    onNavigationEnd: () => {
+      if (panel.current === 'navigation') goToStart({ keepFocusOutside: true });
+      else updateStrip();
+    },
+    onSearch: () => {
+      showResults();
+      searchPanel.reset();
     },
   });
 
   searchPanel = new SearchPanel(searchRoot, {
     onSelectBuilding: (building) => {
-      guidance.foldPanel();
-      handleBuildingSelected(building);
-      closeDrawerOnPhone();
+      showBuilding(building, true);
       focusBuilding(building.id);
     },
     onFilterChange: (matchingIds) => {
@@ -506,11 +562,9 @@ async function bootstrap(): Promise<void> {
     },
   });
 
-  buildingCard = new BuildingCard(buildingCardRoot, {
-    onClose: () => {
-      scene.selectBuilding(null, false);
-      handleBuildingSelected(null);
-    },
+  buildingCard = new BuildingCard(requireElement('building-card-root'), {
+    onBack: showResults,
+    onClose: goToStart,
     onFocusBuilding: focusBuilding,
     onNavigate: guidance.navigateTo,
     onCopyLink: (url) => {
@@ -535,6 +589,20 @@ async function bootstrap(): Promise<void> {
     onToggleOwnLocation: guidance.toggleOwnLocation,
   });
 
+  strip.addEventListener('click', () => goToStart());
+  requireElement('btn-people').addEventListener('click', () =>
+    showStep('people')
+  );
+  requireElement('btn-close-people').addEventListener('click', () =>
+    goToStart()
+  );
+  // After the toolbar, whose menu closes first
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (document.querySelector('dialog[open]')) return;
+    goBack();
+  });
+
   const beforeReload = takeAfterReload();
   if (beforeReload?.isLocating) guidance.resume(beforeReload.destinationId);
 
@@ -542,7 +610,7 @@ async function bootstrap(): Promise<void> {
   if (PRESENCE_ENABLED) {
     presence = setupPresence(
       scene,
-      personCard,
+      goToStart,
       showToast,
       guidance.isLocating,
       (sharing) => {
@@ -551,7 +619,7 @@ async function bootstrap(): Promise<void> {
       beforeReload?.sharing ?? null,
       signInResult ? SIGN_IN_ERRORS[signInResult] : undefined
     );
-    if (signInResult) setActiveTab('presence');
+    if (signInResult) showStep('people');
   }
 
   // A persisted page comes back with the Back button, so it stays intact
@@ -577,7 +645,9 @@ async function bootstrap(): Promise<void> {
     const buildings = scene.loadCampus(geojson);
     searchPanel.setBuildings(buildings);
     guidance.restoreDestination(buildings);
-    statBuildings.textContent = `${buildings.length} edificios`;
+    if (guidance.getDestination() && panel.current === 'search') {
+      goToStart({ keepFocusOutside: true });
+    }
 
     // Enlace profundo ?building=<id>
     const initialBuildingId = new URLSearchParams(window.location.search).get(
@@ -586,9 +656,7 @@ async function bootstrap(): Promise<void> {
     if (initialBuildingId) {
       const target = buildings.find((b) => b.id === initialBuildingId);
       if (target) {
-        guidance.foldPanel();
-        handleBuildingSelected(target);
-        closeDrawerOnPhone();
+        showBuilding(target);
         focusBuilding(target.id);
       } else {
         showToast(`Edificio "${initialBuildingId}" no encontrado en el mapa.`);

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { drawRarely, openPresence, signIn, startSharing } from './sharing';
+import { peopleButton } from './panel';
+import { drawRarely, signIn, startSharing } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
 const PLAZA = { latitude: 31.8643, longitude: -116.6675, accuracy: 8 };
@@ -43,19 +44,14 @@ for (const [place, geolocation] of [
     });
     const viewer = await context.newPage();
     await viewer.goto('/');
-    await openPresence(viewer);
     await expect(seenAna(viewer)).toBeHidden();
 
     await signIn(viewer, 'viewer@uabc.edu.mx');
     await expect(seenAna(viewer)).toBeVisible();
-    await expect(viewer.locator('#map-header')).toContainText(
-      '1 persona compartiendo'
-    );
-    await expect(author.locator('#map-header')).toContainText(
-      '1 persona compartiendo'
-    );
+    for (const page of [viewer, author]) {
+      await expect(peopleButton(page)).toHaveText('Personas · 1');
+    }
 
-    await openPresence(viewer);
     await viewer.getByRole('button', { name: 'Salir' }).click();
     await expect(seenAna(viewer)).toBeHidden();
     await context.close();
