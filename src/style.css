@@ -672,45 +672,11 @@ body.night-ui .chip-btn {
 }
 
 /* Steps of the panel */
-.building-navigate {
-  margin-top: 12px;
-}
-
-.navigation-detail {
-  margin: 2px 0 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
-.navigation-toggle {
-  display: none;
-}
-
 .building-card {
   display: flex;
   flex-direction: column;
   min-height: 0;
   padding: 16px;
-}
-
-.building-card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.building-card-heading {
-  flex: 1;
-  min-width: 0;
-}
-
-.building-card-body {
-  overflow-y: auto;
 }
 
 .building-card-title {
@@ -719,36 +685,6 @@ body.night-ui .chip-btn {
   font-size: 17px;
   font-weight: 700;
   line-height: 1.2;
-}
-
-.building-card-sub {
-  margin-top: 3px;
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-secondary);
-}
-
-.building-details {
-  margin: 10px 0 0;
-  font-size: 12.5px;
-  line-height: 1.45;
-}
-
-.building-details dt {
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--text-secondary);
-}
-
-.building-details dd {
-  margin: 0 0 8px;
-  font-weight: 600;
-}
-
-.building-details dd:last-child {
-  margin-bottom: 0;
 }
 
 .building-desc {
@@ -765,12 +701,8 @@ body.night-ui .chip-btn {
   margin-top: 12px;
 }
 
-.navigation-panel,
 .person-card {
   overflow-y: auto;
-}
-
-.person-card {
   position: relative;
   align-items: center;
   padding: 18px 16px;
@@ -1137,19 +1069,6 @@ body:has(#panel[data-current='people']) .presence-banner-slot,
   font-weight: 700;
 }
 
-.modal-list {
-  margin: 10px 0;
-  padding-left: 18px;
-  font-size: 12.5px;
-  line-height: 1.5;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-.modal-list li {
-  margin-bottom: 5px;
-}
-
 .privacy-notice {
   font-size: 12px;
   line-height: 1.6;
@@ -1262,104 +1181,9 @@ body:has(#panel[data-current='people']) .presence-banner-slot,
   }
 }
 
-/* En un teléfono, en vertical o acostado, el panel de navegación se pliega */
-@media (max-width: 768px), (max-height: 500px) {
-  .navigation-panel {
-    padding-top: 0;
-  }
-
-  .navigation-head {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin: 0 -14px;
-    padding: 16px 14px 4px;
-  }
-
-  /* The handle */
-  .navigation-head::before {
-    content: '';
-    position: absolute;
-    top: 7px;
-    left: 50%;
-    width: 40px;
-    height: 5px;
-    margin-left: -20px;
-    border-radius: 999px;
-    background: var(--text-secondary);
-  }
-
-  .navigation-toggle {
-    display: inline-flex;
-  }
-
-  /* The whole head can be touched, not only the icon */
-  .navigation-toggle::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-  }
-
-  .navigation-panel.is-folded {
-    padding-bottom: 0;
-  }
-
-  .is-folded .navigation-head {
-    padding-bottom: 8px;
-  }
-
-  .is-folded .building-card-title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .is-folded .navigation-toggle svg {
-    transform: rotate(180deg);
-  }
-
-  .is-folded .navigation-options {
-    display: none;
-  }
-}
-
 @media (max-height: 500px) {
   .ui-sidebar {
     max-height: calc(100vh - 104px);
-  }
-
-  /* Las acciones quedan a la vista, en una sola fila */
-  .building-card-footer,
-  .building-card-footer .building-actions {
-    display: flex;
-    flex: 1 0 auto;
-    gap: 6px;
-    margin: 0;
-  }
-
-  .building-card > .building-card-footer {
-    flex: none;
-    margin-top: 8px;
-  }
-
-  .building-card-footer button {
-    flex: 1 0 auto;
-    width: auto;
-    margin: 0;
-    padding: 6px 8px;
-    font-size: 11.5px;
-    white-space: nowrap;
-  }
-
-  .building-card-footer .icon {
-    width: 16px;
-    height: 16px;
-  }
-
-  .building-card-footer .wide-label {
-    display: none;
   }
 }
 

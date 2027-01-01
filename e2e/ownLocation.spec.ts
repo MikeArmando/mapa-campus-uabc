@@ -1,6 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { panel, peopleButton, positionInView, waitForBuildings } from './panel';
-import { startSharing } from './sharing';
+import {
+  card,
+  panel,
+  peopleButton,
+  positionInView,
+  waitForBuildings,
+} from './panel';
+import { drawRarely, startSharing } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
 const DOWNTOWN_ENSENADA = {
@@ -115,7 +121,27 @@ test('the view follows the person until they move it', async ({
   expect(Math.abs(box.x + box.width / 2 - PHONE.width / 2)).toBeGreaterThan(80);
 });
 
+test.describe('on a phone on its side', () => {
+  test.use({ viewport: { width: 667, height: 350 } });
+
+  test('turning the own location off keeps the place in a long card', async ({
+    page,
+  }) => {
+    await drawRarely(page);
+    await page.goto('/?building=b-58');
+    await locateButton(page).click();
+    await expect(ownFigure(page)).toBeVisible();
+    const lastService = card(page).getByText(/titulación de la FIAD$/);
+    await expect(lastService).not.toBeInViewport({ ratio: 1 });
+    await lastService.scrollIntoViewIfNeeded();
+    await locateButton(page).click();
+    await expect(ownFigure(page)).toBeHidden();
+    await expect(lastService).toBeInViewport({ ratio: 1 });
+  });
+});
+
 test('the own location does not leave the device', async ({ page }) => {
+  await drawRarely(page);
   const sent: string[] = [];
   page.on('request', (request) =>
     sent.push(`${request.url()} ${request.postData() ?? ''}`)
@@ -147,6 +173,7 @@ test('a person who denies the permission is told why', async ({
   page,
   context,
 }) => {
+  await drawRarely(page);
   await context.clearPermissions();
   await openMap(page);
   await locateButton(page).click();
@@ -159,6 +186,7 @@ test('a person outside the map appears after arriving', async ({
   page,
   context,
 }) => {
+  await drawRarely(page);
   await context.setGeolocation(DOWNTOWN_ENSENADA);
   await openMap(page);
   await locateButton(page).click();
@@ -170,6 +198,7 @@ test('a person outside the map appears after arriving', async ({
 });
 
 test('a weak signal does not place the person', async ({ page, context }) => {
+  await drawRarely(page);
   await context.setGeolocation({ ...LIBRARY, accuracy: 400 });
   await openMap(page);
   await locateButton(page).click();
@@ -180,6 +209,7 @@ test('a weak signal does not place the person', async ({ page, context }) => {
 test('a person who shares in Presence is told that others see them', async ({
   page,
 }) => {
+  await drawRarely(page);
   await openMap(page);
   await startSharing(page);
   await expect(ownFigure(page)).toBeVisible();
@@ -194,6 +224,7 @@ test('a person who shares in Presence is told that others see them', async ({
 test('a person who already sees their own figure can share it in Presence', async ({
   page,
 }) => {
+  await drawRarely(page);
   await openMap(page);
   await locateButton(page).click();
   await expect(ownFigure(page)).toBeVisible();

@@ -297,6 +297,17 @@ body.night-ui {
   --shadow-lg: var(--elevation-lg);
 }
 
+/* A phone on its side, where the panel has little height */
+@custom-variant short (@media (max-height: 500px));
+
+/* Where the navigation folds: a phone, upright or on its side */
+@custom-variant foldable {
+  @media (max-width: 768px), (max-height: 500px) {
+    @slot;
+  }
+}
+@custom-variant unfoldable (@media (width > 768px) and (height > 500px));
+
 /* The surface of what floats over the map */
 @utility panel {
   @apply rounded-lg border-2 border-outline bg-surface shadow-lg backdrop-blur-[14px];
@@ -308,6 +319,33 @@ body.night-ui {
   @apply after:absolute after:inset-x-0 after:-inset-y-[5px];
   @apply hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
   @apply aria-pressed:border-transparent aria-pressed:bg-accent-default aria-pressed:text-on-accent;
+}
+
+/* The main action of a step. Its arrow is light and has no border. */
+@utility button-brand {
+  --icon-fill-destination: var(--icon-fill-paper);
+  --icon-halo: transparent;
+  @apply flex min-h-control-md cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-action bg-brand-default px-4 py-2 font-body text-body-md font-semibold text-on-brand shadow-md transition-colors [&>svg]:size-icon-md;
+  @apply hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:translate-y-[2px] active:shadow-none;
+}
+
+@utility button-quiet {
+  @apply flex min-h-control-md cursor-pointer items-center justify-center gap-2 rounded-md border border-default bg-control px-4 py-2 font-body text-label-md whitespace-nowrap text-primary transition-colors [&>svg]:size-icon-md;
+  @apply hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
+}
+
+@utility button-icon {
+  @apply grid size-control-md shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-primary transition-colors;
+  @apply hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
+}
+
+@utility button-link {
+  @apply min-h-control-md w-full cursor-pointer rounded-sm border-0 bg-transparent p-0 font-body text-label-md text-accent underline-offset-[3px];
+  @apply hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus;
+}
+
+@utility step-title {
+  @apply m-0 font-heading text-heading-lg text-balance wrap-anywhere outline-none;
 }
 
 @layer base {

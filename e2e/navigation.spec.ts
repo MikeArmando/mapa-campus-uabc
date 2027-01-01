@@ -3,15 +3,26 @@ import {
   card,
   chooseBuilding,
   guide,
+  notice,
   positionInView,
   returnStrip,
   searchFromGuide,
+  selectedLabel,
+  startNavigation,
   waitForBuildings,
   waitForStillView,
 } from './panel';
-import { startSharing } from './sharing';
+import { drawRarely, startSharing } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
+
+/** How far the own figure is from the center of the view, if it is there */
+async function distanceToCenter(page: Page): Promise<number | null> {
+  const box = await ownFigure(page).boundingBox();
+  return (
+    box && Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2)
+  );
+}
 
 test.use({
   viewport: { width: 390, height: 844 },
@@ -19,7 +30,9 @@ test.use({
   geolocation: LIBRARY,
 });
 
-const notice = (page: Page) => page.getByRole('dialog');
+const toast = (page: Page) => page.locator('#toast-box');
+const locateButton = (page: Page) =>
+  page.getByRole('button', { name: '¿Dónde estoy?' });
 const ownFigure = (page: Page) => page.getByText('Tú', { exact: true });
 const destination = (page: Page) =>
   page.locator('.is-destination', { hasText: /^E45$/ });
@@ -74,7 +87,7 @@ test('a visitor without a session sees themself and their destination', async ({
       'true'
     );
     await notice(page).getByRole('button', { name: 'Aceptar' }).click();
-    await expect(guide(page)).toContainText('Hacia E45');
+    await expect(guide(page)).toContainText('Vas hacia E45');
   });
 
   await test.step('both are on the map', async () => {
@@ -84,10 +97,191 @@ test('a visitor without a session sees themself and their destination', async ({
 
   await test.step('until the person stops', async () => {
     await guide(page).getByRole('button', { name: 'Terminar' }).click();
+    await expect(toast(page)).toHaveText('Navegación terminada.');
     await expect(guide(page)).toBeHidden();
     await expect(destination(page)).toBeHidden();
     await expect(ownFigure(page)).toBeHidden();
   });
+});
+
+test('"¿Dónde estoy?" only centers the view during the navigation', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await startNavigation(page, 'E55');
+  await expect(ownFigure(page)).toBeInViewport();
+  await waitForStillView(ownFigure(page));
+  expect(await distanceToCenter(page)).toBeGreaterThan(40);
+
+  for (let touch = 0; touch < 2; touch++) {
+    await locateButton(page).click();
+    await expect.poll(() => distanceToCenter(page)).toBeLessThan(25);
+    await expect(locateButton(page)).toHaveAttribute('aria-pressed', 'true');
+    await expect(guide(page)).toBeVisible();
+  }
+
+  await test.step('and hides the person again after the navigation', async () => {
+    await guide(page).getByRole('button', { name: 'Terminar' }).click();
+    await locateButton(page).click();
+    await expect(ownFigure(page)).toBeVisible();
+    await locateButton(page).click();
+    await expect(ownFigure(page)).toBeHidden();
+  });
+});
+
+test('"¿Dónde estoy?" keeps the navigation while the buildings load again', async ({
+  page,
+}) => {
+  await drawRarely(page);
+  await page.goto('/');
+  await startNavigation(page, 'E45');
+  await expect(ownFigure(page)).toBeVisible();
+
+  let release = (): void => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/data/campus.geojson', async (route) => {
+    await released;
+    await route.continue();
+  });
+  await page.reload();
+  await expect(locateButton(page)).toHaveAttribute('aria-pressed', 'true');
+  await locateButton(page).click();
+  release();
+  await expect(guide(page)).toContainText('Vas hacia E45');
+  await expect(destination(page)).toHaveCount(1);
+});
+
+test('the navigation continues after a reload in which the buildings fail to load', async ({
+  page,
+}) => {
+  await drawRarely(page);
+  await page.goto('/');
+  await startNavigation(page, 'E45');
+  await expect(ownFigure(page)).toBeVisible();
+
+  await page.route('**/data/campus.geojson', (route) => route.abort());
+  await page.reload();
+  await expect(toast(page)).toContainText('No se pudieron cargar');
+  await page.unroute('**/data/campus.geojson');
+  await page.reload();
+  await expect(guide(page)).toContainText('Vas hacia E45');
+});
+
+test('"¿Dónde estoy?" hides the person if the buildings fail to load', async ({
+  page,
+}) => {
+  await drawRarely(page);
+  await page.goto('/');
+  await startNavigation(page, 'E45');
+  await page.route('**/data/campus.geojson', (route) => route.abort());
+  await page.reload();
+  await expect(toast(page)).toContainText('No se pudieron cargar');
+  await expect(ownFigure(page)).toBeVisible();
+  await locateButton(page).click();
+  await expect(ownFigure(page)).toBeHidden();
+});
+
+test('"¿Dónde estoy?" centers the view once the navigation finds the person', async ({
+  page,
+  context,
+}) => {
+  await context.setGeolocation({ ...LIBRARY, accuracy: 400 });
+  await page.goto('/');
+  await startNavigation(page, 'E55');
+  await expect(toast(page)).toContainText('señal');
+  await expect(toast(page)).toBeHidden();
+  await locateButton(page).click();
+  await expect(toast(page)).toContainText('señal');
+  await context.setGeolocation(LIBRARY);
+  await expect.poll(() => distanceToCenter(page)).toBeLessThan(25);
+  await expect(guide(page)).toBeVisible();
+});
+
+test.describe('while the map looks for the person', () => {
+  test.beforeEach(async ({ page, context }) => {
+    await context.setGeolocation({ ...LIBRARY, accuracy: 400 });
+    await page.goto('/');
+    await startNavigation(page, 'E45');
+    await expect(toast(page)).toContainText('señal');
+    await locateButton(page).click();
+  });
+
+  test('the view stays on the destination if they ask for it', async ({
+    page,
+    context,
+  }) => {
+    await guide(page).getByRole('button', { name: 'Ver destino' }).click();
+    await context.setGeolocation(LIBRARY);
+    await expect(ownFigure(page)).toBeVisible();
+    await waitForStillView(destination(page));
+    await expect(destination(page)).toBeInViewport();
+  });
+
+  test('the view stays on another building if they choose it', async ({
+    page,
+    context,
+  }) => {
+    await searchFromGuide(page);
+    await chooseBuilding(page, 'E55');
+    await waitForStillView(selectedLabel(page));
+    const before = await selectedLabel(page).boundingBox();
+    await context.setGeolocation(LIBRARY);
+    await expect(ownFigure(page)).toHaveCount(1);
+    await page.waitForTimeout(1500);
+    expect(await selectedLabel(page).boundingBox()).toEqual(before);
+  });
+});
+
+test('another building becomes the destination without a second notice', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await startNavigation(page, 'E45');
+  await searchFromGuide(page);
+
+  await test.step('the destination does not offer directions', async () => {
+    await chooseBuilding(page, 'E45');
+    await expect(card(page)).toBeVisible();
+    await expect(
+      card(page).getByRole('button', { name: 'Cómo llegar' })
+    ).toBeHidden();
+    await page.getByRole('button', { name: 'Volver a los resultados' }).click();
+  });
+
+  await askForDirections(page, 'E55');
+  await expect(notice(page)).toBeHidden();
+  await expect(guide(page)).toContainText('Vas hacia E55');
+  await expect(page.locator('.is-destination')).toHaveText('E55');
+  await expect(page.locator('.is-destination')).toBeInViewport();
+});
+
+test('the card of the destination offers directions again when the permission is lost', async ({
+  page,
+}) => {
+  await drawRarely(page);
+  await page.addInitScript(() => {
+    const original = navigator.geolocation.watchPosition.bind(
+      navigator.geolocation
+    );
+    navigator.geolocation.watchPosition = (onPosition, onError, options) => {
+      window.addEventListener('permission-lost', () => {
+        const denied = { code: 1, PERMISSION_DENIED: 1 };
+        onError?.(denied as GeolocationPositionError);
+      });
+      return original(onPosition, onError, options);
+    };
+  });
+  await page.goto('/');
+  await startNavigation(page, 'E45');
+  await searchFromGuide(page);
+  await chooseBuilding(page, 'E45');
+  const navigate = card(page).getByRole('button', { name: 'Cómo llegar' });
+  await expect(card(page)).toBeVisible();
+  await expect(navigate).toBeHidden();
+
+  await page.evaluate(() => window.dispatchEvent(new Event('permission-lost')));
+  await expect(navigate).toBeVisible();
+  await expect(card(page).getByRole('heading')).toBeFocused();
 });
 
 test('the destination stays marked while the person uses the map', async ({
@@ -140,7 +334,7 @@ test('the guide folds to uncover the map', async ({ page }) => {
     await page.mouse.click(30, 100);
     await expect(stopButton).toBeHidden();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(guide(page)).toContainText('Hacia E45');
+    await expect(guide(page)).toContainText('Vas hacia E45');
     await expect(destination(page)).toBeInViewport();
   });
 
@@ -159,6 +353,7 @@ test('the guide folds to uncover the map', async ({ page }) => {
 });
 
 test('the guide shows what the destination has, if known', async ({ page }) => {
+  await drawRarely(page);
   await page.goto('/');
   await askForDirections(page, 'E57');
   await notice(page).getByRole('button', { name: 'Aceptar' }).click();
@@ -167,7 +362,7 @@ test('the guide shows what the destination has, if known', async ({ page }) => {
 
   await askForDirections(page, 'E11');
   await notice(page).getByRole('button', { name: 'Aceptar' }).click();
-  await expect(guide(page)).toContainText('Hacia E11');
+  await expect(guide(page)).toContainText('Vas hacia E11');
   await expect(guide(page).getByRole('paragraph')).toBeHidden();
 });
 
@@ -193,6 +388,7 @@ test.describe('on a phone on its side', () => {
   test('the way back to the guide stays above a long card', async ({
     page,
   }) => {
+    await drawRarely(page);
     await page.goto('/');
     await askForDirections(page);
     await notice(page).getByRole('button', { name: 'Aceptar' }).click();
@@ -250,10 +446,9 @@ test.describe('on a desktop', () => {
     await waitForStillView(destination(page));
     await page.mouse.click(700, 100);
     await expect(guide(page).getByRole('button')).toHaveText([
-      'Centrar en mí',
       'Ver destino',
-      'Buscar otro edificio',
       'Terminar',
+      'Buscar otro edificio',
     ]);
     await expect(
       guide(page).getByRole('button', { name: 'Terminar' })
@@ -284,7 +479,7 @@ test('the navigation goes on after reloads, without centering the view on them',
     await page.reload();
   });
 
-  await expect(guide(page)).toContainText('Hacia E45');
+  await expect(guide(page)).toContainText('Vas hacia E45');
   await expect(destination(page)).toBeInViewport();
   await expect(ownFigure(page)).toBeVisible();
   await expect(notice(page)).toBeHidden();
@@ -297,6 +492,7 @@ test('the navigation goes on after reloads, without centering the view on them',
 test('a reload keeps the card that was open during the navigation', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await askForDirections(page);
   await notice(page).getByRole('button', { name: 'Aceptar' }).click();
@@ -315,6 +511,7 @@ test('a reload keeps the card that was open during the navigation', async ({
 test('a stopped navigation does not come back after a reload', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await askForDirections(page);
   await notice(page).getByRole('button', { name: 'Aceptar' }).click();
@@ -331,10 +528,11 @@ test('the navigation does not appear in another tab', async ({
   page,
   context,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await askForDirections(page);
   await notice(page).getByRole('button', { name: 'Aceptar' }).click();
-  await expect(guide(page)).toContainText('Hacia E45');
+  await expect(guide(page)).toContainText('Vas hacia E45');
 
   // The map saves the navigation when it closes
   await page.goto('/privacidad.html');
@@ -348,6 +546,7 @@ test('the navigation does not appear in another tab', async ({
 test('without the permission, a reload explains it and ends the navigation', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await askForDirections(page);
   await notice(page).getByRole('button', { name: 'Aceptar' }).click();
@@ -362,9 +561,7 @@ test('without the permission, a reload explains it and ends the navigation', asy
     };
   });
   await page.reload();
-  await expect(page.locator('#toast-box')).toContainText(
-    'Falta el permiso de ubicación'
-  );
+  await expect(toast(page)).toContainText('Falta el permiso de ubicación');
   await waitForBuildings(page);
   await expect(guide(page)).toBeHidden();
   await expect(destination(page)).toBeHidden();
@@ -373,6 +570,7 @@ test('without the permission, a reload explains it and ends the navigation', asy
 test('the location and the destination do not leave the device', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await askForDirections(page);
   const sent: string[] = [];
@@ -387,7 +585,7 @@ test('the location and the destination do not leave the device', async ({
   await page.waitForTimeout(6000);
 
   await page.reload();
-  await expect(guide(page)).toContainText('Hacia E45');
+  await expect(guide(page)).toContainText('Vas hacia E45');
   await expect(ownFigure(page)).toBeVisible();
 
   const personal = /31\.86|116\.66|E45|b-18/;
@@ -413,11 +611,22 @@ test('the location and the destination do not leave the device', async ({
   expect(sent.filter((data) => personal.test(data))).toEqual([]);
 });
 
-test('cancelling the notice does not start the guide', async ({ page }) => {
+test('going back from the notice does not start the guide', async ({
+  page,
+}) => {
+  await drawRarely(page);
   await page.goto('/');
   await askForDirections(page);
-  await notice(page).getByRole('button', { name: 'Cancelar' }).click();
+  await expect(notice(page).getByRole('heading')).toBeFocused();
+  await expect(card(page)).toBeHidden();
+  await notice(page)
+    .getByRole('button', { name: 'Volver al edificio' })
+    .click();
   await expect(notice(page)).toBeHidden();
+  await expect(card(page).getByRole('heading')).toBeFocused();
+  await expect(
+    page.getByRole('button', { name: 'Volver a los resultados' })
+  ).toBeVisible();
   await expect(guide(page)).toBeHidden();
   await expect(ownFigure(page)).toBeHidden();
 });
@@ -425,6 +634,7 @@ test('cancelling the notice does not start the guide', async ({ page }) => {
 test('the notice warns a person who already shares in Presence', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.goto('/');
   await startSharing(page);
   await page.getByRole('button', { name: 'Cerrar Personas' }).click();
@@ -433,4 +643,11 @@ test('the notice warns a person who already shares in Presence', async ({
     'cualquier persona con cuenta de la UABC puede ver tu ubicación'
   );
   await expect(notice(page)).not.toContainText('Nadie más');
+
+  await test.step('until they stop sharing', async () => {
+    await page.getByRole('button', { name: 'Detener' }).click();
+    await expect(notice(page)).toContainText(
+      'Nadie más puede ver tu ubicación'
+    );
+  });
 });

@@ -58,7 +58,7 @@ export class SettingsToolbar {
     this.settings = { ...options.initialSettings };
     this.locateButton = createToolbarButton(
       [createIcon('ownLocation'), '¿Dónde estoy?'],
-      'Mostrar u ocultar tu ubicación, que solo tú ves',
+      'Ver tu ubicación en el mapa',
       options.onToggleOwnLocation
     );
     this.menuButton = createToolbarButton(

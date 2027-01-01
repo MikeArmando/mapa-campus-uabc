@@ -1,11 +1,13 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { chooseBuilding, peopleButton } from './panel';
+import { chooseBuilding, notice, peopleButton } from './panel';
 import { drawRarely, openPresence, startSharing } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/u;
 
 test.use({ permissions: ['geolocation'], geolocation: LIBRARY });
+
+test.beforeEach(({ page }) => drawRarely(page));
 
 async function expectDrawnIcon(button: Locator, name: string): Promise<void> {
   await expect(button).toHaveAccessibleName(name);
@@ -51,24 +53,24 @@ test('the actions of the map have drawn icons and keep their names', async ({
     await expectDrawnIcon(buttons.nth(0), 'Volver a los resultados');
     await expectDrawnIcon(buttons.nth(1), 'Cerrar ficha del edificio');
     await expectDrawnIcon(buttons.nth(2), 'Cómo llegar');
-    await expectDrawnIcon(buttons.nth(3), 'Copiar enlace directo');
+    await expectDrawnIcon(buttons.nth(3), 'Copiar enlace');
     await expectDrawnIcon(buttons.nth(4), 'Centrar');
   });
 
   await test.step('during the navigation', async () => {
     await page.getByRole('button', { name: 'Cómo llegar' }).click();
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: 'Aceptar' })
-      .click();
-    const guide = page.getByRole('region', { name: 'Navegación' });
-    await expectDrawnIcon(
-      guide.getByRole('button', { name: 'Centrar en mí' }),
-      'Centrar en mí'
+    await expect(notice(page).getByRole('listitem').locator('svg')).toHaveCount(
+      2
     );
+    await notice(page).getByRole('button', { name: 'Aceptar' }).click();
+    const guide = page.getByRole('region', { name: 'Navegación' });
     await expectDrawnIcon(
       guide.getByRole('button', { name: 'Ver destino' }),
       'Ver destino'
+    );
+    await expectDrawnIcon(
+      guide.getByRole('button', { name: 'Terminar' }),
+      'Terminar'
     );
     const destination = page.locator('.campus-label-pill.is-destination');
     await expect(destination).toHaveText('E45');

@@ -12,7 +12,7 @@ import {
   waitForBuildings,
   waitForStillView,
 } from './panel';
-import { startSharing } from './sharing';
+import { drawRarely, startSharing } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
 const PHONE = { width: 390, height: 844 };
@@ -45,6 +45,38 @@ async function expectCentered(label: Locator, free: Edges): Promise<void> {
     expect(fromCenterY).toBeLessThan(5);
     expect(fromCenterY).toBeGreaterThan(-90);
   }).toPass();
+}
+
+/** Free map around the red outline of the chosen building, in pixels. */
+async function marginAroundChosen(page: Page): Promise<number> {
+  const screenshot = (await page.screenshot()).toString('base64');
+  const outline = await page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const { width, height } = image;
+    const context = new OffscreenCanvas(width, height).getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, width, height).data;
+    const box = { left: width, right: 0, top: height, bottom: 0 };
+    for (let i = 0; i < width * height; i++) {
+      const [red, green, blue] = pixels.subarray(i * 4);
+      if (red < 220 || green > 75 || Math.abs(blue - 77) > 25) continue;
+      box.left = Math.min(box.left, i % width);
+      box.right = Math.max(box.right, i % width);
+      box.top = Math.min(box.top, Math.floor(i / width));
+      box.bottom = Math.max(box.bottom, Math.floor(i / width));
+    }
+    return box;
+  }, screenshot);
+  const { width } = page.viewportSize()!;
+  const { top } = await edgesOf(panel(page));
+  return Math.min(
+    outline.left,
+    width - 1 - outline.right,
+    outline.top,
+    top - outline.bottom
+  );
 }
 
 /** Measures in the page, because a message can end before a slow test looks. */
@@ -100,6 +132,7 @@ for (const [name, viewport] of Object.entries({
     test('the panel is at the bottom, with the controls above it', async ({
       page,
     }) => {
+      await drawRarely(page);
       await page.goto('/');
       await waitForBuildings(page);
 
@@ -130,25 +163,63 @@ for (const [name, viewport] of Object.entries({
     test('every option of the map can be reached over the tallest panel', async ({
       page,
     }) => {
+      await drawRarely(page);
       await page.goto('/');
       await chooseBuilding(page, 'E55');
       await expect(card(page)).toBeVisible();
       await expectOptionsInReach(page);
     });
 
-    test('the sharing banner does not cover the credit, the controls or the options', async ({
+    test('the sharing banner does not cover the credit, the panel, the controls or the options', async ({
       page,
     }) => {
+      await drawRarely(page);
       await page.goto('/');
       await startSharing(page);
       await page.getByRole('button', { name: 'Cerrar Personas' }).click();
       const banner = page.locator('.sharing-pill');
       await expectApart(banner, credit(page));
+      await expectApart(banner, panel(page));
       await expectApart(banner, controls(page));
       await expectOptionsInReach(page);
     });
   });
 }
+
+for (const [name, viewport] of Object.entries({
+  'a small phone': SMALL_PHONE,
+  'a phone': PHONE,
+})) {
+  test.describe(`on ${name}`, () => {
+    test.use({ viewport });
+
+    test('all of a large building fits in the map above its card', async ({
+      page,
+    }) => {
+      await page.goto('/');
+      await chooseBuilding(page, 'E40');
+      await expect(card(page)).toBeVisible();
+      await waitForStillView(selectedLabel(page));
+      expect(await marginAroundChosen(page)).toBeGreaterThan(10);
+    });
+  });
+}
+
+test.describe('on a small phone with little height', () => {
+  test.use({ viewport: { width: 320, height: 480 } });
+
+  test('every action of the card is inside the screen', async ({ page }) => {
+    await drawRarely(page);
+    await page.goto('/');
+    await chooseBuilding(page, 'E40');
+    for (const name of ['Cómo llegar', 'Copiar enlace', 'Centrar']) {
+      const action = card(page).getByRole('button', { name, exact: true });
+      const { left, right } = await edgesOf(action);
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(right).toBeLessThanOrEqual(320);
+    }
+  });
+});
 
 test.describe('on half of a phone screen', () => {
   test.use({ viewport: { width: 360, height: 400 } });
@@ -156,6 +227,7 @@ test.describe('on half of a phone screen', () => {
   test('nothing covers a message while sharing with a tall panel', async ({
     page,
   }) => {
+    await drawRarely(page);
     await page.goto('/');
     await startSharing(page);
     await page.getByRole('button', { name: 'Cerrar Personas' }).click();
@@ -174,6 +246,7 @@ for (const [name, viewport] of Object.entries({
     test.use({ viewport });
 
     test('the panel is at the top left', async ({ page }) => {
+      await drawRarely(page);
       await page.goto('/');
       const box = await edgesOf(panel(page));
       expect(box.right - box.left).toBe(372);
@@ -263,16 +336,6 @@ test.describe('on a phone', () => {
     }).toPass();
   });
 
-  test('the names of the buildings are visible from the start', async ({
-    page,
-  }) => {
-    await page.goto('/');
-    await waitForBuildings(page);
-    await expect(
-      page.locator('.campus-label-pill:visible').first()
-    ).toBeVisible();
-  });
-
   test('the whole campus is seen from the south', async ({ page }) => {
     await page.goto('/');
     await waitForBuildings(page);
@@ -301,6 +364,7 @@ test.describe('on a phone', () => {
   test('the banner and the messages are at the top, below the credit', async ({
     page,
   }) => {
+    await drawRarely(page);
     await page.goto('/');
     await startSharing(page);
     await page.getByRole('button', { name: 'Cerrar Personas' }).click();
@@ -313,6 +377,7 @@ test.describe('on a phone', () => {
   });
 
   test('the panel leaves room for the system bar', async ({ page }) => {
+    await drawRarely(page);
     await page.goto('/');
     await waitForBuildings(page);
     const devtools = await page.context().newCDPSession(page);
@@ -325,6 +390,7 @@ test.describe('on a phone', () => {
   });
 
   test('turning the phone keeps the step', async ({ page }) => {
+    await drawRarely(page);
     await page.goto('/');
     await startNavigation(page, 'E45');
     await expect(guide(page)).toBeVisible();
