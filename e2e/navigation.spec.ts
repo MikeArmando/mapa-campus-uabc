@@ -15,6 +15,14 @@ import { startSharing } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
 
+/** How far the own figure is from the center of the view, if it is there */
+async function distanceToCenter(page: Page): Promise<number | null> {
+  const box = await ownFigure(page).boundingBox();
+  return (
+    box && Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2)
+  );
+}
+
 test.use({
   viewport: { width: 390, height: 844 },
   permissions: ['geolocation'],
@@ -102,15 +110,11 @@ test('"¿Dónde estoy?" only centers the view during the navigation', async ({
   await startNavigation(page, 'E55');
   await expect(ownFigure(page)).toBeInViewport();
   await waitForStillView(ownFigure(page));
-  const distanceToCenter = async () => {
-    const { x, width } = (await ownFigure(page).boundingBox())!;
-    return Math.abs(x + width / 2 - page.viewportSize()!.width / 2);
-  };
-  expect(await distanceToCenter()).toBeGreaterThan(40);
+  expect(await distanceToCenter(page)).toBeGreaterThan(40);
 
   for (let touch = 0; touch < 2; touch++) {
     await locateButton(page).click();
-    await expect.poll(distanceToCenter).toBeLessThan(25);
+    await expect.poll(() => distanceToCenter(page)).toBeLessThan(25);
     await expect(locateButton(page)).toHaveAttribute('aria-pressed', 'true');
     await expect(guide(page)).toBeVisible();
   }
@@ -157,12 +161,7 @@ test('"¿Dónde estoy?" centers the view once the navigation finds the person', 
   await locateButton(page).click();
   await expect(toast(page)).toContainText('señal');
   await context.setGeolocation(LIBRARY);
-  await expect
-    .poll(async () => {
-      const box = await ownFigure(page).boundingBox();
-      return box && Math.abs(box.x + box.width / 2 - 195);
-    })
-    .toBeLessThan(25);
+  await expect.poll(() => distanceToCenter(page)).toBeLessThan(25);
   await expect(guide(page)).toBeVisible();
 });
 

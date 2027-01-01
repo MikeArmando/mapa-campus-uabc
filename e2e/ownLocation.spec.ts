@@ -131,15 +131,11 @@ test.describe('on a phone on its side', () => {
     await locateButton(page).click();
     await expect(ownFigure(page)).toBeVisible();
     const lastService = card(page).getByText(/titulación de la FIAD$/);
-    const details = lastService.locator('xpath=../..');
-    await details.evaluate((element) => element.scrollTo(0, 1000));
-    const scrolled = await details.evaluate((element) => element.scrollTop);
-    expect(scrolled).toBeGreaterThan(0);
+    await expect(lastService).not.toBeInViewport({ ratio: 1 });
+    await lastService.scrollIntoViewIfNeeded();
     await locateButton(page).click();
     await expect(ownFigure(page)).toBeHidden();
-    expect(await details.evaluate((element) => element.scrollTop)).toBe(
-      scrolled
-    );
+    await expect(lastService).toBeInViewport({ ratio: 1 });
   });
 });
 

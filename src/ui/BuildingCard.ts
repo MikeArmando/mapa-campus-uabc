@@ -144,10 +144,9 @@ export class BuildingCard {
         'span',
         {},
         'Copiar',
-        el('span', { className: 'short:hidden' }, ' enlace')
+        el('span', { className: 'short:sr-only' }, ' enlace')
       )
     );
-    copyBtn.setAttribute('aria-label', 'Copiar enlace');
     return el(
       'div',
       {

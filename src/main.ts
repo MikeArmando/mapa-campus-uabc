@@ -499,7 +499,7 @@ async function bootstrap(): Promise<void> {
     if (selected) showBuilding(selected, cameFromResults, options);
   };
 
-  const navigateTo = (building: BuildingProperties): void => {
+  const askForDirections = (building: BuildingProperties): void => {
     if (guidance.getDestination()) {
       guidance.navigateTo(building);
       return;
@@ -607,7 +607,7 @@ async function bootstrap(): Promise<void> {
     onBack: showResults,
     onClose: goToStart,
     onFocusBuilding: (id) => scene.focusBuilding(id),
-    onNavigate: navigateTo,
+    onNavigate: askForDirections,
     onCopyLink: (url) => {
       void copyTextToClipboard(url).then((copied) => {
         showToast(

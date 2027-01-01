@@ -88,7 +88,7 @@ export class NavigationPanel {
     this.toggleBtn.setAttribute('aria-controls', options.id);
     this.panel = el(
       'section',
-      { className: 'overflow-y-auto p-4 font-body' },
+      { className: 'custom-scroll overflow-y-auto p-4 font-body' },
       el(
         'header',
         { className: 'relative flex items-start gap-2' },
