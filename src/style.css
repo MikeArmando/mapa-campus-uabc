@@ -17,6 +17,7 @@
   --surface-subtle: rgba(38, 30, 53, 0.06);
   --divider: rgba(38, 30, 53, 0.14);
   --panel-width: 372px;
+  --top-stack-top: 44px;
 }
 
 body.night-ui {
@@ -1399,7 +1400,7 @@ body:has(#panel[data-current='people']) .presence-banner-slot,
   }
 
   body:has(.sharing-pill) .ui-sidebar > .panel.is-searching {
-    height: calc(100% - 96px);
+    height: calc(100% - var(--top-stack-top) - 52px);
   }
 
   .is-searching ~ .bottom-toolbar-slot,
@@ -1433,7 +1434,7 @@ body:has(#panel[data-current='people']) .presence-banner-slot,
 
   .top-stack {
     position: fixed;
-    top: 44px;
+    top: var(--top-stack-top);
     left: var(--spacing-3);
     right: var(--spacing-3);
     z-index: 30;
@@ -1456,12 +1457,8 @@ body:has(#panel[data-current='people']) .presence-banner-slot,
 
 /* The credit takes two lines */
 @media (max-width: 359px) {
-  .top-stack {
-    top: 58px;
-  }
-
-  body:has(.sharing-pill) .ui-sidebar > .panel.is-searching {
-    height: calc(100% - 112px);
+  :root {
+    --top-stack-top: 58px;
   }
 }
 

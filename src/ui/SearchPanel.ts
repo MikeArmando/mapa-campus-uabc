@@ -1,7 +1,7 @@
 import type { BuildingCategory, BuildingProperties } from '../types/campus';
 import { el } from './dom';
 import { createIcon, type IconName } from './icon';
-import { getDestinationDetail } from './NavigationPanel';
+import { getBuildingDetail } from './NavigationPanel';
 
 export const CATEGORY_LABELS: Record<BuildingCategory, string> = {
   aulas: 'Aulas',
@@ -37,8 +37,6 @@ const SHORTCUTS: { id: string; label: string; icon: IconName }[] = [
 const CAMPUS_SERVICES = 'Servicios del campus';
 const OTHER_BUILDINGS = 'Otros edificios';
 
-const LINK_CLASS =
-  'min-h-control-md w-full cursor-pointer rounded-sm border-0 bg-transparent p-0 font-body text-label-md text-accent underline-offset-[3px] hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus';
 const FIELD_BUTTON_CLASS =
   'absolute inset-y-0 my-auto grid size-control-md cursor-pointer place-items-center rounded-sm border-0 bg-transparent p-0 text-primary focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-focus';
 
@@ -93,7 +91,7 @@ export function getResultDetail(
 ): string {
   return (
     getMatchedDetail(building, query) ||
-    getDestinationDetail(building) ||
+    getBuildingDetail(building) ||
     CATEGORY_LABELS[building.category]
   );
 }
@@ -121,7 +119,7 @@ export interface SearchPanelOptions {
   onSelectBuilding: (building: BuildingProperties) => void;
   onFilterChange: (matchingIds: Set<string> | null) => void;
   onListToggle: () => void;
-  onLeave: () => void;
+  onBack: () => void;
 }
 
 export class SearchPanel {
@@ -161,7 +159,7 @@ export class SearchPanel {
       type: 'button',
       className: `hidden left-0 ${FIELD_BUTTON_CLASS}`,
       title: 'Volver al mapa',
-      onclick: () => this.options.onLeave(),
+      onclick: () => this.options.onBack(),
     },
     createIcon('back')
   );
@@ -334,7 +332,8 @@ export class SearchPanel {
         'button',
         {
           type: 'button',
-          className: `-mb-2 ${LINK_CLASS}`,
+          className:
+            '-mb-2 min-h-control-md w-full cursor-pointer rounded-sm border-0 bg-transparent p-0 font-body text-label-md text-accent underline-offset-[3px] hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
           onclick: () => {
             this.openList();
             this.focusFilters();
@@ -386,29 +385,30 @@ export class SearchPanel {
         : '';
     this.listEl.scrollTop = 0;
 
+    if (matches.length === 0) {
+      this.results = [];
+      this.listEl.replaceChildren(this.createNoResults());
+      return;
+    }
     if (this.query) {
       this.results = matches;
-      this.listEl.replaceChildren(
-        matches.length > 0 ? this.createRows(matches) : this.createNoResults()
-      );
+      this.listEl.replaceChildren(this.createRows(matches));
       return;
     }
     const groups = groupBuildings(matches);
     this.results = groups.flatMap(([, buildings]) => buildings);
     this.listEl.replaceChildren(
-      ...(groups.length > 0
-        ? groups.flatMap(([title, buildings]) => [
-            el(
-              'h2',
-              {
-                className:
-                  'm-0 px-2 pt-4 pb-1 font-heading text-heading-sm first:pt-1',
-              },
-              title
-            ),
-            this.createRows(buildings),
-          ])
-        : [this.createNoResults()])
+      ...groups.flatMap(([title, buildings]) => [
+        el(
+          'h2',
+          {
+            className:
+              'm-0 px-2 pt-4 pb-1 font-heading text-heading-sm first:pt-1',
+          },
+          title
+        ),
+        this.createRows(buildings),
+      ])
     );
   }
 

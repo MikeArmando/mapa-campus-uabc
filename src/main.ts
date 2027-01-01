@@ -562,7 +562,7 @@ async function bootstrap(): Promise<void> {
       scene.setSearchHighlight(matchingIds);
     },
     onListToggle: updateSearching,
-    onLeave: goToStart,
+    onBack: goToStart,
   });
 
   buildingCard = new BuildingCard(requireElement('building-card-root'), {

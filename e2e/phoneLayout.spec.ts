@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   card,
   chooseBuilding,
+  controls,
   expectApart,
   guide,
   panel,
@@ -20,7 +21,6 @@ const SIDEWAYS_PHONE = { width: 844, height: 390 };
 
 test.use({ permissions: ['geolocation'], geolocation: LIBRARY });
 
-const controls = (page: Page) => page.getByRole('toolbar');
 const credit = (page: Page) => page.getByRole('contentinfo');
 
 interface Edges {

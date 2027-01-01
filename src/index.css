@@ -297,13 +297,6 @@ body.night-ui {
   --shadow-lg: var(--elevation-lg);
 }
 
-/* The same limits that `style.css` uses to fold the navigation */
-@custom-variant compact {
-  @media (max-width: 768px), (max-height: 500px) {
-    @slot;
-  }
-}
-
 /* The surface of what floats over the map */
 @utility panel {
   @apply rounded-lg border-2 border-outline bg-surface shadow-lg backdrop-blur-[14px];

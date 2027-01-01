@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 export const panel = (page: Page): Locator => page.locator('#panel');
+export const controls = (page: Page): Locator => page.getByRole('toolbar');
 export const results = (page: Page): Locator =>
   page.locator('#search-panel-root .building-item');
 export const card = (page: Page): Locator =>

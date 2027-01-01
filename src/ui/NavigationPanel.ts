@@ -9,8 +9,8 @@ export interface NavigationPanelOptions {
   onStop: () => void;
 }
 
-/** What a person finds at the destination, unless its name already says it. */
-export function getDestinationDetail({
+/** What a person finds in the building, unless its name already says it. */
+export function getBuildingDetail({
   name,
   services,
   faculty,
@@ -92,7 +92,7 @@ export class NavigationPanel {
   }
 
   show(building: BuildingProperties): void {
-    const detail = getDestinationDetail(building);
+    const detail = getBuildingDetail(building);
     this.title.textContent = `Hacia ${building.name}`;
     this.detail.textContent = detail;
     this.detail.hidden = !detail;

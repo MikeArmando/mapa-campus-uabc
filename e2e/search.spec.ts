@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   card,
+  controls,
+  expectApart,
   guide,
   panel,
   results,
@@ -224,8 +226,6 @@ for (const [name, viewport] of Object.entries({
   test.describe(`on ${name}`, () => {
     test.use({ viewport });
 
-    const controls = (page: Page) => page.getByRole('toolbar');
-
     test('searching takes almost the whole screen and hides the controls', async ({
       page,
     }) => {
@@ -250,9 +250,7 @@ for (const [name, viewport] of Object.entries({
       await startSharing(page);
       await page.getByRole('button', { name: 'Cerrar Personas' }).click();
       await searchField(page).click();
-      const banner = (await page.locator('.sharing-pill').boundingBox())!;
-      const { y } = (await panel(page).boundingBox())!;
-      expect(banner.y + banner.height).toBeLessThanOrEqual(y);
+      await expectApart(page.locator('.sharing-pill'), panel(page));
     });
   });
 }
