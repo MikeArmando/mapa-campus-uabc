@@ -18,13 +18,18 @@ export const selectedLabel = (page: Page): Locator =>
 export const peopleButton = (page: Page): Locator =>
   page.locator('#btn-people');
 
+export const searchField = (page: Page): Locator =>
+  page.getByRole('searchbox', { name: /^Buscar edificio/ });
+export const showAllButton = (page: Page): Locator =>
+  page.getByRole('button', { name: 'Ver los 48 edificios' });
+
 /** The list has its buildings even while another step hides it. */
 export async function waitForBuildings(page: Page): Promise<void> {
   await expect(results(page)).not.toHaveCount(0);
 }
 
 export async function chooseBuilding(page: Page, name: string): Promise<void> {
-  await page.getByRole('searchbox', { name: /^Buscar edificio/ }).fill(name);
+  await searchField(page).fill(name);
   await page
     .locator('#search-panel-root')
     .getByRole('button', { name: new RegExp(`^${name}`) })

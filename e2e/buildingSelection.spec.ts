@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { card, panel, results } from './panel';
+import { card, panel, results, searchField, showAllButton } from './panel';
 
 /** The panel leaves the upper half of the screen to the map. */
 async function expectMapUncovered(page: Page): Promise<void> {
@@ -8,29 +8,34 @@ async function expectMapUncovered(page: Page): Promise<void> {
   expect(y).toBeGreaterThan(page.viewportSize()!.height / 2);
 }
 
-async function chooseCafeteria(page: Page): Promise<void> {
+async function chooseFromCategory(page: Page): Promise<void> {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Cafetería', exact: true }).click();
-  await results(page).first().click();
+  await showAllButton(page).click();
+  await page
+    .getByRole('button', { name: 'Administración', exact: true })
+    .click();
+  await results(page).filter({ hasText: 'E30' }).click();
   await expect(card(page)).toBeVisible();
 }
 
 test('choosing with the keyboard keeps the focus', async ({ page }) => {
   await page.goto('/');
-  const category = page.getByRole('button', { name: 'Cafetería', exact: true });
+  await showAllButton(page).press('Enter');
+  const category = page.getByRole('button', {
+    name: 'Administración',
+    exact: true,
+  });
   await category.press('Enter');
-  await expect(results(page)).toHaveCount(1);
+  await expect(results(page)).toHaveCount(5);
   await expect(category).toBeFocused();
 
-  await results(page).press('Enter');
+  await results(page).first().press('Enter');
   await expect(card(page).getByRole('heading')).toBeFocused();
 });
 
 test('a result shows the name of the building once', async ({ page }) => {
   await page.goto('/');
-  await page
-    .getByRole('searchbox', { name: /^Buscar edificio/ })
-    .fill('biblioteca');
+  await searchField(page).fill('biblioteca');
   await expect(results(page).locator('.building-item-title')).toHaveText([
     'Biblioteca Central',
   ]);
@@ -38,9 +43,7 @@ test('a result shows the name of the building once', async ({ page }) => {
 
 test('a result shows the drawing of its category', async ({ page }) => {
   await page.goto('/');
-  await page
-    .getByRole('searchbox', { name: /^Buscar edificio/ })
-    .fill('biblioteca central');
+  await searchField(page).fill('biblioteca central');
   await expect(results(page)).toHaveCount(1);
   await expect(results(page)).toHaveAccessibleName(
     /^Biblioteca Central\s*Biblioteca$/
@@ -57,6 +60,7 @@ for (const [name, viewport] of Object.entries({
 
     test('a filter can be touched in an area 44 px tall', async ({ page }) => {
       await page.goto('/');
+      await showAllButton(page).click();
       const all = page.getByRole('button', { name: 'Todos', exact: true });
       const category = page.getByRole('button', { name: 'Aulas', exact: true });
       const { x, y, width, height } = (await category.boundingBox())!;
@@ -76,7 +80,7 @@ test.describe('on a phone', () => {
   test('choosing a building from a category uncovers the map', async ({
     page,
   }) => {
-    await chooseCafeteria(page);
+    await chooseFromCategory(page);
     await expectMapUncovered(page);
   });
 
@@ -89,11 +93,11 @@ test.describe('on a phone', () => {
   });
 
   test('the category is still applied after going back', async ({ page }) => {
-    await chooseCafeteria(page);
+    await chooseFromCategory(page);
     await page.getByRole('button', { name: 'Volver a los resultados' }).click();
-    await expect(results(page)).toBeVisible();
-    await expect(results(page)).toHaveCount(1);
-    await expect(results(page)).toContainText('Cafetería');
+    await expect(results(page).first()).toBeVisible();
+    await expect(results(page)).toHaveCount(5);
+    await expect(results(page).first()).toContainText('E30 (Sorteos)');
   });
 });
 
@@ -102,17 +106,19 @@ test.describe('on the smallest phone', () => {
 
   test('the first result is in view after a search', async ({ page }) => {
     await page.goto('/');
-    await page
-      .getByRole('searchbox', { name: /^Buscar edificio/ })
-      .fill('dirección');
+    await searchField(page).fill('dirección');
     await expect(results(page)).toHaveCount(3);
     await expect(results(page).first()).toBeInViewport({ ratio: 1 });
   });
 
   test('a category from the end of the row stays in view', async ({ page }) => {
     await page.goto('/');
-    const last = page.getByRole('button', { name: 'Otro', exact: true });
-    await expect(last).not.toBeInViewport();
+    await showAllButton(page).click();
+    const last = page.getByRole('button', {
+      name: 'Administración',
+      exact: true,
+    });
+    await expect(last).not.toBeInViewport({ ratio: 1 });
     await last.press('Enter');
     await expect(last).toBeInViewport({ ratio: 1 });
     await expect(last).toHaveAttribute('aria-pressed', 'true');
@@ -125,7 +131,7 @@ test.describe('on a small phone', () => {
   // E55 has one of the longest cards
   test('the chosen building is above its card', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('searchbox', { name: /^Buscar edificio/ }).fill('E55');
+    await searchField(page).fill('E55');
     await results(page).first().click();
     const label = page
       .locator('#labels-container')
@@ -148,7 +154,7 @@ test.describe('on a phone on its side', () => {
   // E55 has one of the longest cards
   test('the whole card fits on the screen', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('searchbox', { name: /^Buscar edificio/ }).fill('E55');
+    await searchField(page).fill('E55');
     await results(page).first().click();
     const title = card(page).getByRole('heading', { name: 'E55' });
     const closeButton = card(page).getByRole('button', {

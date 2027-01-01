@@ -199,7 +199,6 @@ test('a person who already sees their own figure can share it in Presence', asyn
   await expect(ownFigure(page)).toBeVisible();
   await page.waitForTimeout(STILL_MS);
 
-  await page.locator('#btn-toggle-drawer').click();
   await startSharing(page);
   await expect(peopleButton(page)).toHaveText('Personas · 1');
 });

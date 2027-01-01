@@ -23,10 +23,6 @@ test('the actions of the map have drawn icons and keep their names', async ({
 
   await test.step('in the panel', async () => {
     await expectDrawnIcon(peopleButton(page), 'Personas');
-    await expectDrawnIcon(
-      page.locator('#btn-toggle-drawer'),
-      'Mostrar u ocultar panel'
-    );
   });
 
   await test.step('in the toolbar, whose options have only text', async () => {

@@ -6,6 +6,7 @@ import {
   guide,
   panel,
   selectedLabel,
+  showAllButton,
   startNavigation,
   waitForBuildings,
   waitForStillView,
@@ -21,8 +22,6 @@ test.use({ permissions: ['geolocation'], geolocation: LIBRARY });
 
 const controls = (page: Page) => page.getByRole('toolbar');
 const credit = (page: Page) => page.getByRole('contentinfo');
-const foldButton = (page: Page) =>
-  page.getByRole('button', { name: 'Mostrar u ocultar panel' });
 
 interface Edges {
   left: number;
@@ -118,8 +117,8 @@ for (const [name, viewport] of Object.entries({
         expect(bottom).toBeGreaterThan(top - 20);
       };
       await expectControlsAbovePanel();
-      await foldButton(page).click();
-      expect((await edgesOf(panel(page))).top).toBeGreaterThan(box.top);
+      await chooseBuilding(page, 'E55');
+      await expect(card(page)).toBeVisible();
       await expectControlsAbovePanel();
 
       const creditBox = await edgesOf(credit(page));
@@ -132,7 +131,8 @@ for (const [name, viewport] of Object.entries({
       page,
     }) => {
       await page.goto('/');
-      await waitForBuildings(page);
+      await chooseBuilding(page, 'E55');
+      await expect(card(page)).toBeVisible();
       await expectOptionsInReach(page);
     });
 
@@ -276,7 +276,6 @@ test.describe('on a phone', () => {
   test('the whole campus is seen from the south', async ({ page }) => {
     await page.goto('/');
     await waitForBuildings(page);
-    await foldButton(page).click();
     const { top } = await edgesOf(panel(page));
     await expect(async () => {
       const labels = await page
@@ -320,8 +319,7 @@ test.describe('on a phone', () => {
     await devtools.send('Emulation.setSafeAreaInsetsOverride', {
       insets: { bottom: 34 },
     });
-    await foldButton(page).click();
-    const { bottom } = await edgesOf(foldButton(page));
+    const { bottom } = await edgesOf(showAllButton(page));
     expect(bottom).toBeLessThanOrEqual(PHONE.height - 34);
     expect((await edgesOf(panel(page))).bottom).toBe(PHONE.height);
   });

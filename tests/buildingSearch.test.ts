@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import { isBuildingFeature, type CampusGeoJSON } from '../src/types/campus';
-import { getMatchedDetail, matchesQuery } from '../src/ui/SearchPanel';
+import {
+  getMatchedDetail,
+  getResultDetail,
+  groupBuildings,
+  matchesQuery,
+} from '../src/ui/SearchPanel';
 
 const campus = JSON.parse(
   fs.readFileSync(
@@ -121,4 +126,63 @@ test('a result adds nothing when its name already matches', () => {
 test('an empty query matches every building', () => {
   const unmatched = buildings.filter((b) => !matchesQuery(b, ''));
   assert.deepEqual(unmatched, []);
+});
+
+function resultDetail(name: string, query = ''): string {
+  return getResultDetail(
+    buildings.find((b) => b.name === name)!,
+    query
+  );
+}
+
+test('a result shows what matches, or else what the building contains', () => {
+  assert.equal(resultDetail('E8', 'bioterio'), 'Bioterio');
+  assert.equal(resultDetail('E8', 'e8'), 'Bioterio, laboratorio C3');
+  assert.equal(resultDetail('E8'), 'Bioterio, laboratorio C3');
+  assert.equal(resultDetail('E12'), 'Facultad de Ciencias Marinas');
+});
+
+test('a result shows its category only without other data', () => {
+  assert.equal(resultDetail('E11'), 'Aulas');
+  assert.equal(resultDetail('Cafetería'), 'Cafetería');
+  assert.equal(
+    resultDetail('Facultad de Enología y Gastronomía'),
+    'Laboratorios'
+  );
+});
+
+test('the list groups the buildings by faculty or institute', () => {
+  const groups = groupBuildings(buildings);
+  assert.deepEqual(
+    groups.map(([title]) => title),
+    [
+      'Servicios del campus',
+      'Facultad de Ciencias',
+      'Facultad de Ciencias Marinas',
+      'Facultad de Enología y Gastronomía',
+      'Facultad de Ingeniería, Arquitectura y Diseño',
+      'Instituto de Investigaciones Oceanológicas',
+      'Otros edificios',
+    ]
+  );
+  const namesIn = (title: string) =>
+    new Map(groups)
+      .get(title)!
+      .map((b) => b.name)
+      .sort();
+  assert.deepEqual(namesIn('Servicios del campus'), [
+    'Biblioteca Central',
+    'Cafetería',
+    'E30 (Sorteos)',
+    'E31 (Vicerrectoría)',
+    'E40 (DIB)',
+    'Gimnasio',
+  ]);
+  assert.deepEqual(namesIn('Otros edificios'), [
+    'E11',
+    'E27 (Posgrados)',
+    'E49',
+    'Edificio UABC',
+    'Edificio UABC',
+  ]);
 });

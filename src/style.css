@@ -1393,6 +1393,20 @@ body:has(#panel[data-current='people']) .presence-banner-slot,
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   }
 
+  .ui-sidebar > .panel.is-searching {
+    height: calc(100% - var(--spacing-6));
+    max-height: none;
+  }
+
+  body:has(.sharing-pill) .ui-sidebar > .panel.is-searching {
+    height: calc(100% - 96px);
+  }
+
+  .is-searching ~ .bottom-toolbar-slot,
+  body:has(.is-searching) .osm-attribution {
+    display: none;
+  }
+
   .bottom-toolbar-slot {
     position: static;
     order: -1;
@@ -1444,6 +1458,10 @@ body:has(#panel[data-current='people']) .presence-banner-slot,
 @media (max-width: 359px) {
   .top-stack {
     top: 58px;
+  }
+
+  body:has(.sharing-pill) .ui-sidebar > .panel.is-searching {
+    height: calc(100% - 112px);
   }
 }
 

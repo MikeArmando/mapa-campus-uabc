@@ -53,7 +53,7 @@ El mapa representa en 3D los 48 edificios del campus, con su contorno y ubicaci�
 
 ### Búsqueda de edificios
 
-La búsqueda localiza un edificio por su clave, nombre, facultad, instituto o servicio, y lo muestra en el mapa. La ficha del edificio reúne esos datos y ofrece un enlace directo para compartirlo. Los edificios también se filtran por categoría, como aulas, laboratorios o biblioteca.
+La búsqueda localiza un edificio por su clave, nombre, facultad, instituto o servicio, y lo muestra en el mapa. La ficha del edificio reúne esos datos y ofrece un enlace directo para compartirlo. Los edificios también se filtran por categoría, como aulas, laboratorios o administración.
 
 ### Navegación hasta el edificio
 

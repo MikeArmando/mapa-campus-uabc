@@ -6,10 +6,11 @@ import {
   panel,
   results,
   returnStrip,
+  searchField,
   searchFromGuide,
   selectedLabel,
+  showAllButton,
   startNavigation,
-  waitForBuildings,
   waitForStillView,
 } from './panel';
 import { drawRarely, openPresence, signIn, startSharing } from './sharing';
@@ -19,8 +20,6 @@ const SOUTH = { latitude: 31.8637, longitude: -116.6671, accuracy: 8 };
 
 test.use({ permissions: ['geolocation'], geolocation: LIBRARY });
 
-const searchField = (page: Page) =>
-  page.getByRole('searchbox', { name: /^Buscar edificio/ });
 const backToResults = (page: Page) =>
   page.getByRole('button', { name: 'Volver a los resultados' });
 const heading = (page: Page, name: string) =>
@@ -35,6 +34,7 @@ test('the card of a building replaces the list until the person goes back', asyn
   page,
 }) => {
   await page.goto('/');
+  await showAllButton(page).click();
   const laboratories = page.getByRole('button', {
     name: 'Laboratorios',
     exact: true,
@@ -63,25 +63,22 @@ test('closing the card of a building returns to the start', async ({
   page,
 }) => {
   await page.goto('/');
-  await waitForBuildings(page);
-  const all = await results(page).count();
-
-  await test.step('to the top of the list', async () => {
-    await results(page).last().click();
-    await page.getByRole('button', { name: 'Cerrar ficha' }).click();
-    await expect(results(page).first()).toBeInViewport({ ratio: 1 });
-  });
-
-  await page.getByRole('button', { name: 'Biblioteca', exact: true }).click();
-  await chooseBuilding(page, 'Biblioteca Central');
+  await showAllButton(page).click();
+  await page
+    .getByRole('button', { name: 'Administración', exact: true })
+    .click();
+  await chooseBuilding(page, 'E40');
   await page.getByRole('button', { name: 'Cerrar ficha' }).click();
   await expect(card(page)).toBeHidden();
   await expect(mapTitle(page)).toBeFocused();
   await expect(searchField(page)).toHaveValue('');
+  await expect(results(page).first()).toBeHidden();
+
+  await showAllButton(page).click();
   await expect(
     page.getByRole('button', { name: 'Todos', exact: true })
   ).toHaveAttribute('aria-pressed', 'true');
-  await expect(results(page)).toHaveCount(all);
+  await expect(results(page)).toHaveCount(48);
 });
 
 test('a building chosen outside the list does not offer to return to it', async ({
