@@ -33,6 +33,15 @@ test('choosing with the keyboard keeps the focus', async ({ page }) => {
   await expect(card(page).getByRole('heading')).toBeFocused();
 });
 
+test('copying the link of a building says so', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/?building=b-42');
+  await card(page).getByRole('button', { name: 'Copiar enlace' }).click();
+  await expect(page.locator('#toast-box')).toHaveText('Enlace copiado.');
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(new URL(link).search).toBe('?building=b-42');
+});
+
 test('a result shows the name of the building once', async ({ page }) => {
   await page.goto('/');
   await searchField(page).fill('biblioteca');
@@ -162,7 +171,7 @@ test.describe('on a phone on its side', () => {
     });
     await expect(title).toBeInViewport({ ratio: 1 });
     await expect(closeButton).toBeInViewport({ ratio: 1 });
-    for (const name of ['Cómo llegar', 'Copiar enlace directo', 'Centrar']) {
+    for (const name of ['Cómo llegar', 'Copiar enlace', 'Centrar']) {
       await expect(card(page).getByRole('button', { name })).toBeInViewport({
         ratio: 1,
       });

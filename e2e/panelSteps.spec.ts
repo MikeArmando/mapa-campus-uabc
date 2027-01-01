@@ -3,6 +3,7 @@ import {
   card,
   chooseBuilding,
   guide,
+  notice,
   panel,
   results,
   returnStrip,
@@ -120,7 +121,7 @@ test('a person looks at another building without ending the navigation', async (
 }) => {
   await page.goto('/');
   await startNavigation(page, 'E45');
-  await expect(heading(page, 'Hacia E45')).toBeFocused();
+  await expect(heading(page, 'Vas hacia E45')).toBeFocused();
   await expect(card(page)).toBeHidden();
 
   await searchFromGuide(page);
@@ -129,12 +130,12 @@ test('a person looks at another building without ending the navigation', async (
 
   await chooseBuilding(page, 'E55');
   await expect(card(page)).toContainText('E55');
-  await expect(returnStrip(page)).toHaveText('Navegando a E45 · Volver');
+  await expect(returnStrip(page)).toHaveText('Navegando a E45 Volver');
   await expect(destination(page)).toHaveText('E45');
 
   await test.step('back with the strip', async () => {
     await returnStrip(page).click();
-    await expect(heading(page, 'Hacia E45')).toBeFocused();
+    await expect(heading(page, 'Vas hacia E45')).toBeFocused();
     await expect(card(page)).toBeHidden();
     await expect(returnStrip(page)).toBeHidden();
   });
@@ -143,7 +144,7 @@ test('a person looks at another building without ending the navigation', async (
     await searchFromGuide(page);
     await chooseBuilding(page, 'E55');
     await page.getByRole('button', { name: 'Cerrar ficha' }).click();
-    await expect(heading(page, 'Hacia E45')).toBeFocused();
+    await expect(heading(page, 'Vas hacia E45')).toBeFocused();
   });
 
   await test.step('the card of the destination has no strip', async () => {
@@ -166,11 +167,12 @@ test('Escape goes back one step and does not end the navigation', async ({
     await expect(searchField(page)).toHaveValue('E45');
   });
 
-  await test.step('only the notice closes over a card', async () => {
+  await test.step('from the notice to the card', async () => {
     await results(page).first().click();
     await page.getByRole('button', { name: 'Cómo llegar' }).click();
+    await expect(notice(page)).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(notice(page)).toBeHidden();
     await expect(card(page)).toBeVisible();
   });
 
@@ -183,10 +185,7 @@ test('Escape goes back one step and does not end the navigation', async ({
 
   await test.step('from the search to the navigation, where it stays', async () => {
     await page.getByRole('button', { name: 'Cómo llegar' }).click();
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: 'Aceptar' })
-      .click();
+    await notice(page).getByRole('button', { name: 'Aceptar' }).click();
     await searchFromGuide(page);
     await page.keyboard.press('Escape');
     await expect(guide(page)).toBeVisible();
@@ -211,15 +210,14 @@ test('"Personas" is a step that closes', async ({ page }) => {
   }
 });
 
-test('turning the own location off does not take the focus', async ({
+test('"¿Dónde estoy?" does not take the focus during the navigation', async ({
   page,
 }) => {
   await page.goto('/');
   await startNavigation(page, 'E45');
   const locate = page.getByRole('button', { name: '¿Dónde estoy?' });
   await locate.press('Enter');
-  await expect(guide(page)).toBeHidden();
-  await expect(mapTitle(page)).toBeVisible();
+  await expect(guide(page)).toBeVisible();
   await expect(locate).toBeFocused();
 });
 

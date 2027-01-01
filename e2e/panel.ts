@@ -8,6 +8,9 @@ export const card = (page: Page): Locator =>
   page.getByRole('article', { name: /^Detalles de/ });
 export const guide = (page: Page): Locator =>
   page.getByRole('region', { name: 'Navegación' });
+/** The step before the first navigation. */
+export const notice = (page: Page): Locator =>
+  page.getByRole('region', { name: /^Cómo llegar a/ });
 /** Returns to the navigation from another step. */
 export const returnStrip = (page: Page): Locator =>
   page.getByRole('button', { name: /^Navegando a/ });
@@ -40,10 +43,7 @@ export async function chooseBuilding(page: Page, name: string): Promise<void> {
 export async function startNavigation(page: Page, name: string): Promise<void> {
   await chooseBuilding(page, name);
   await page.getByRole('button', { name: 'Cómo llegar' }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Aceptar' })
-    .click();
+  await notice(page).getByRole('button', { name: 'Aceptar' }).click();
 }
 
 export async function searchFromGuide(page: Page): Promise<void> {

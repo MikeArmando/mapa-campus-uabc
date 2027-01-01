@@ -20,7 +20,7 @@ Construcción que aparece en el mapa solo como referencia visual. No es un **Edi
 Uso principal de un **Edificio**, por ejemplo aulas o biblioteca.
 
 **Panel**:
-Recuadro sobre el mapa que muestra un paso a la vez: la búsqueda, una **Ficha**, la **Navegación**, **Personas** o un **Perfil**.
+Recuadro sobre el mapa que muestra un paso a la vez: la búsqueda, una **Ficha**, el aviso de la **Navegación**, la **Navegación**, **Personas** o un **Perfil**.
 
 **Ficha**:
 Paso del **Panel** con los datos de un **Edificio**.

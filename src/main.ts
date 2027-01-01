@@ -34,8 +34,8 @@ import type {
 } from './types/campus';
 import { BuildingCard } from './ui/BuildingCard';
 import { createIcon, type IconName } from './ui/icon';
+import { NavigationNotice } from './ui/NavigationNotice';
 import { NavigationPanel } from './ui/NavigationPanel';
-import { openNavigationNotice } from './ui/navigationNotice';
 import { PersonCard } from './ui/PersonCard';
 import { PresenceControls } from './ui/PresenceControls';
 import { SearchPanel } from './ui/SearchPanel';
@@ -125,26 +125,30 @@ function setupGuidance({
   onNavigationEnd,
   onSearch,
 }: GuidanceOptions) {
-  const modalRoot = requireElement<HTMLDivElement>('modal-root');
   const panel = new NavigationPanel(
     requireElement<HTMLDivElement>('navigation-root'),
     {
-      onCenter: () => scene.focusOwnLocation(),
       onShowDestination: () => scene.focusDestination(),
       onSearch,
-      onStop: () => ownLocation.stop(),
+      onStop: () => {
+        ownLocation.stop();
+        showToast('Navegación terminada.');
+      },
     }
   );
 
   let destinationId: string | null = null;
   /** Null until the buildings load. */
   let destination: BuildingProperties | null = null;
-  let needsView = false;
+  let isPlaced = false;
+  /** What the view centers on once the map can place the person. */
+  let pendingView: 'person' | 'destination' | null = null;
 
   const ownLocation = new OwnLocation({
     onActiveChange: (active) => {
       onLocatingChange(active);
       if (active) return;
+      pendingView = null;
       destinationId = null;
       destination = null;
       scene.setDestination(null);
@@ -152,25 +156,25 @@ function setupGuidance({
     },
     onLocation: (next) => {
       scene.setOwnLocation(next);
-      if (next && needsView) {
-        needsView = false;
-        if (destinationId) {
-          scene.focusDestination();
-        } else {
-          scene.focusOwnLocation();
-          showToast(
-            isSharing()
-              ? 'Este eres tú. Cualquier persona con cuenta de la UABC puede verte en el mapa.'
-              : 'Este eres tú. Solo tú lo ves.'
-          );
-        }
+      isPlaced = next !== null;
+      if (!isPlaced || !pendingView) return;
+      if (pendingView === 'destination') {
+        scene.focusDestination();
+      } else {
+        scene.focusOwnLocation();
+        showToast(
+          isSharing()
+            ? 'Este eres tú. Cualquier persona con cuenta de la UABC puede verte en el mapa.'
+            : 'Este eres tú. Solo tú lo ves.'
+        );
       }
+      pendingView = null;
     },
     onNotice: showToast,
   });
 
-  const locate = (): void => {
-    if (!ownLocation.isActive()) needsView = true;
+  const locate = (view: 'person' | 'destination'): void => {
+    pendingView = isPlaced ? null : view;
     ownLocation.start(isSharing());
   };
 
@@ -185,13 +189,18 @@ function setupGuidance({
     isLocating: () => ownLocation.isActive(),
     getDestinationId: () => destinationId,
     getDestination: () => destination,
+    /** During the navigation it only centers the view on the person. */
     toggleOwnLocation(): void {
-      if (ownLocation.isActive()) {
+      if (ownLocation.isActive() && !destination) {
         ownLocation.stop();
         return;
       }
+      if (isPlaced) {
+        scene.focusOwnLocation();
+        return;
+      }
       showToast('Buscando tu ubicación…');
-      locate();
+      locate('person');
     },
     /**
      * Does not center the view, because the person did not ask for it.
@@ -206,17 +215,13 @@ function setupGuidance({
       const building = buildings.find((b) => b.id === destinationId);
       if (building) showDestination(building);
     },
+    /** Uses the location, so the person accepts the notice before. */
     navigateTo(building: BuildingProperties): void {
-      openNavigationNotice(modalRoot, {
-        isSharing: isSharing(),
-        onAccept: () => {
-          locate();
-          if (!ownLocation.isActive()) return;
-          showDestination(building);
-          onNavigationStart();
-          scene.focusDestination();
-        },
-      });
+      locate('destination');
+      if (!ownLocation.isActive()) return;
+      showDestination(building);
+      onNavigationStart();
+      scene.focusDestination();
     },
     foldPanel: () => panel.fold(),
     unfoldPanel: () => panel.unfold(),
@@ -454,7 +459,7 @@ async function bootstrap(): Promise<void> {
   };
 
   const showStep = (step: Step, options?: ShowStepOptions): void => {
-    if (step !== 'building' && selected) {
+    if (step !== 'building' && step !== 'notice' && selected) {
       scene.selectBuilding(null, false);
       setSelected(null);
     }
@@ -476,19 +481,37 @@ async function bootstrap(): Promise<void> {
 
   const showBuilding = (
     building: BuildingProperties,
-    fromResults = false
+    fromResults = false,
+    options?: ShowStepOptions
   ): void => {
     cameFromResults = fromResults;
     setSelected(building);
-    buildingCard.show(building, { hasBackButton: fromResults });
-    showStep('building');
+    buildingCard.show(building, {
+      hasBackButton: fromResults,
+      isDestination: building.id === guidance.getDestination()?.id,
+    });
+    showStep('building', options);
+  };
+
+  const returnToCard = (options?: ShowStepOptions): void => {
+    if (selected) showBuilding(selected, cameFromResults, options);
+  };
+
+  const navigateTo = (building: BuildingProperties): void => {
+    if (guidance.getDestination()) {
+      guidance.navigateTo(building);
+      return;
+    }
+    notice.show(building);
+    showStep('notice');
   };
 
   const goBack = (): void => {
     const step = panel.current;
     if (step === 'navigation') return;
     if (step === 'search' && !searchPanel.isListOpen) return;
-    if (step === 'building' && cameFromResults) showResults();
+    if (step === 'notice') returnToCard();
+    else if (step === 'building' && cameFromResults) showResults();
     else goToStart();
   };
 
@@ -514,7 +537,7 @@ async function bootstrap(): Promise<void> {
       onSelectBuilding: (building) => {
         if (building) showBuilding(building);
         else if (panel.current === 'navigation') guidance.foldPanel();
-        else if (panel.current === 'building' || panel.current === 'person') {
+        else if (panel.current !== 'search' && panel.current !== 'people') {
           goToStart();
         }
       },
@@ -544,14 +567,26 @@ async function bootstrap(): Promise<void> {
     },
     onNavigationStart: goToStart,
     onNavigationEnd: () => {
-      if (panel.current === 'navigation') goToStart({ keepFocusOutside: true });
-      else updateStrip();
+      const options = { keepFocusOutside: true };
+      if (panel.current === 'navigation') goToStart(options);
+      // The card of the destination offers the navigation again
+      else if (panel.current === 'building') returnToCard(options);
     },
     onSearch: () => {
       showResults();
       searchPanel.openList();
     },
   });
+
+  const notice = new NavigationNotice(
+    requireElement<HTMLDivElement>('navigation-notice-root'),
+    {
+      onBack: returnToCard,
+      onAccept: () => {
+        if (selected) guidance.navigateTo(selected);
+      },
+    }
+  );
 
   searchPanel = new SearchPanel(searchRoot, {
     onSelectBuilding: (building) => {
@@ -569,12 +604,12 @@ async function bootstrap(): Promise<void> {
     onBack: showResults,
     onClose: goToStart,
     onFocusBuilding: (id) => scene.focusBuilding(id),
-    onNavigate: guidance.navigateTo,
+    onNavigate: navigateTo,
     onCopyLink: (url) => {
       void copyTextToClipboard(url).then((copied) => {
         showToast(
           copied
-            ? 'Enlace directo del edificio copiado al portapapeles.'
+            ? 'Enlace copiado.'
             : 'No se pudo copiar automáticamente; copia la URL del navegador.'
         );
       });
@@ -624,6 +659,7 @@ async function bootstrap(): Promise<void> {
       guidance.isLocating,
       (sharing) => {
         isSharing = sharing;
+        notice.setSharing(sharing);
       },
       beforeReload?.sharing ?? null,
       signInResult ? SIGN_IN_ERRORS[signInResult] : undefined

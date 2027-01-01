@@ -58,10 +58,13 @@
           class="hidden flex min-h-control-md w-full shrink-0 cursor-pointer items-center gap-2 border-0 bg-destination-subtle px-4 py-0 text-left font-body text-label-md text-primary focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-focus"
         >
           <span data-icon="directions"></span>
-          <span class="flex min-w-0 whitespace-pre">
-            <span id="navigation-strip-text" class="truncate"></span>
-            <span> · <span class="underline">Volver</span></span>
-          </span>
+          <span
+            id="navigation-strip-text"
+            class="min-w-0 flex-1 truncate"
+          ></span>
+          <span class="font-semibold underline underline-offset-[3px]"
+            >Volver</span
+          >
         </button>
 
         <section
@@ -98,6 +101,12 @@
         <div
           id="building-card-root"
           data-step="building"
+          class="hidden flex min-h-0 flex-col"
+        ></div>
+
+        <div
+          id="navigation-notice-root"
+          data-step="notice"
           class="hidden flex min-h-0 flex-col"
         ></div>
 
@@ -171,7 +180,7 @@
       >
     </footer>
 
-    <!-- Raíz de modales (avisos de privacidad y de navegación) -->
+    <!-- Raíz de modales (consentimiento y aviso de privacidad) -->
     <div id="modal-root"></div>
 
     <script type="module" src="/src/main.ts"></script>

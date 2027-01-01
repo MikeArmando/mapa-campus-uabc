@@ -13,7 +13,7 @@ export const CATEGORY_LABELS: Record<BuildingCategory, string> = {
   otro: 'Otro',
 };
 
-const CATEGORY_ICONS: Record<BuildingCategory, IconName> = {
+export const CATEGORY_ICONS: Record<BuildingCategory, IconName> = {
   aulas: 'classrooms',
   laboratorios: 'laboratory',
   administracion: 'administration',
@@ -332,8 +332,7 @@ export class SearchPanel {
         'button',
         {
           type: 'button',
-          className:
-            '-mb-2 min-h-control-md w-full cursor-pointer rounded-sm border-0 bg-transparent p-0 font-body text-label-md text-accent underline-offset-[3px] hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+          className: 'button-link -mb-2',
           onclick: () => {
             this.openList();
             this.focusFilters();
@@ -432,8 +431,7 @@ export class SearchPanel {
         'button',
         {
           type: 'button',
-          className:
-            'mt-2 flex min-h-control-md cursor-pointer items-center gap-2 rounded-md border border-default bg-control px-4 py-2 font-body text-label-md text-primary transition-colors hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus [&>svg]:size-icon-md',
+          className: 'button-quiet mt-2',
           onclick: () => {
             this.clear();
             this.focusFilters();

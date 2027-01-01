@@ -1,4 +1,5 @@
-export type Step = 'search' | 'building' | 'navigation' | 'people' | 'person';
+export type Step =
+  'search' | 'building' | 'notice' | 'navigation' | 'people' | 'person';
 
 export interface ShowStepOptions {
   /** For a change that the person did not ask for. */
