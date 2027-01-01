@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { panel, peopleButton, positionInView, waitForBuildings } from './panel';
+import {
+  card,
+  panel,
+  peopleButton,
+  positionInView,
+  waitForBuildings,
+} from './panel';
 import { startSharing } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
@@ -113,6 +119,28 @@ test('the view follows the person until they move it', async ({
   await page.waitForTimeout(6000);
   const box = (await ownFigure(page).boundingBox())!;
   expect(Math.abs(box.x + box.width / 2 - PHONE.width / 2)).toBeGreaterThan(80);
+});
+
+test.describe('on a phone on its side', () => {
+  test.use({ viewport: { width: 667, height: 350 } });
+
+  test('turning the own location off keeps the place in a long card', async ({
+    page,
+  }) => {
+    await page.goto('/?building=b-58');
+    await locateButton(page).click();
+    await expect(ownFigure(page)).toBeVisible();
+    const lastService = card(page).getByText(/titulación de la FIAD$/);
+    const details = lastService.locator('xpath=../..');
+    await details.evaluate((element) => element.scrollTo(0, 1000));
+    const scrolled = await details.evaluate((element) => element.scrollTop);
+    expect(scrolled).toBeGreaterThan(0);
+    await locateButton(page).click();
+    await expect(ownFigure(page)).toBeHidden();
+    expect(await details.evaluate((element) => element.scrollTop)).toBe(
+      scrolled
+    );
+  });
 });
 
 test('the own location does not leave the device', async ({ page }) => {

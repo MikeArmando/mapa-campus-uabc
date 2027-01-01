@@ -124,6 +124,27 @@ test('"¿Dónde estoy?" only centers the view during the navigation', async ({
   });
 });
 
+test('"¿Dónde estoy?" keeps the navigation while the buildings load again', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await startNavigation(page, 'E45');
+  await expect(ownFigure(page)).toBeVisible();
+
+  let release = (): void => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/data/campus.geojson', async (route) => {
+    await released;
+    await route.continue();
+  });
+  await page.reload();
+  await expect(locateButton(page)).toHaveAttribute('aria-pressed', 'true');
+  await locateButton(page).click();
+  release();
+  await expect(guide(page)).toContainText('Vas hacia E45');
+  await expect(destination(page)).toHaveCount(1);
+});
+
 test('"¿Dónde estoy?" centers the view once the navigation finds the person', async ({
   page,
   context,
@@ -132,7 +153,9 @@ test('"¿Dónde estoy?" centers the view once the navigation finds the person', 
   await page.goto('/');
   await startNavigation(page, 'E55');
   await expect(toast(page)).toContainText('señal');
+  await expect(toast(page)).toBeHidden();
   await locateButton(page).click();
+  await expect(toast(page)).toContainText('señal');
   await context.setGeolocation(LIBRARY);
   await expect
     .poll(async () => {

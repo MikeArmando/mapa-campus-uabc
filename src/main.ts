@@ -112,7 +112,7 @@ interface GuidanceOptions {
   isSharing: () => boolean;
   onLocatingChange: (active: boolean) => void;
   onNavigationStart: () => void;
-  onNavigationEnd: () => void;
+  onNavigationEnd: (destinationId: string) => void;
   onSearch: () => void;
 }
 
@@ -149,10 +149,11 @@ function setupGuidance({
       onLocatingChange(active);
       if (active) return;
       pendingView = null;
+      const endedId = destinationId;
       destinationId = null;
       destination = null;
       scene.setDestination(null);
-      onNavigationEnd();
+      if (endedId) onNavigationEnd(endedId);
     },
     onLocation: (next) => {
       scene.setOwnLocation(next);
@@ -191,7 +192,7 @@ function setupGuidance({
     getDestination: () => destination,
     /** During the navigation it only centers the view on the person. */
     toggleOwnLocation(): void {
-      if (ownLocation.isActive() && !destination) {
+      if (ownLocation.isActive() && !destinationId) {
         ownLocation.stop();
         return;
       }
@@ -214,6 +215,7 @@ function setupGuidance({
     restoreDestination(buildings: BuildingProperties[]): void {
       const building = buildings.find((b) => b.id === destinationId);
       if (building) showDestination(building);
+      else destinationId = null;
     },
     /** Uses the location, so the person accepts the notice before. */
     navigateTo(building: BuildingProperties): void {
@@ -566,11 +568,12 @@ async function bootstrap(): Promise<void> {
       }
     },
     onNavigationStart: goToStart,
-    onNavigationEnd: () => {
+    onNavigationEnd: (destinationId) => {
       const options = { keepFocusOutside: true };
       if (panel.current === 'navigation') goToStart(options);
       // The card of the destination offers the navigation again
-      else if (panel.current === 'building') returnToCard(options);
+      else if (selected?.id === destinationId) returnToCard(options);
+      else updateStrip();
     },
     onSearch: () => {
       showResults();
@@ -709,6 +712,7 @@ async function bootstrap(): Promise<void> {
     }
   } catch (err) {
     console.error('Error al cargar campus.geojson:', err);
+    guidance.restoreDestination([]);
     showToast('No se pudieron cargar los datos de /data/campus.geojson.');
   }
 }

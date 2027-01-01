@@ -59,9 +59,13 @@ export class OwnLocation {
   /**
    * While another reader keeps the GPS on, the browser gives a new one nothing
    * until the position changes, so the last known position is used.
+   * If it is already on, repeats why the person cannot be placed.
    */
   start(isGpsInUse = false): void {
-    if (this.active) return;
+    if (this.active) {
+      if (this.lastNotice) this.options.onNotice(NOTICES[this.lastNotice]);
+      return;
+    }
     this.lastNotice = null;
     if (!('geolocation' in navigator)) {
       this.notify('unsupported');
