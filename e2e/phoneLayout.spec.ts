@@ -372,7 +372,11 @@ test.describe('on a phone', () => {
     await startSharing(page);
     await page.getByRole('button', { name: 'Cerrar Personas' }).click();
     const creditBox = await edgesOf(credit(page));
-    const bannerBox = await edgesOf(page.locator('.sharing-pill'));
+    const banner = page.locator('.sharing-pill');
+    await banner.evaluate((pill) => {
+      for (const animation of pill.getAnimations()) animation.finish();
+    });
+    const bannerBox = await edgesOf(banner);
     const messageBox = await showMessage(page);
     expect(bannerBox.top).toBeGreaterThanOrEqual(creditBox.bottom);
     expect(messageBox.top).toBeGreaterThanOrEqual(bannerBox.bottom);
