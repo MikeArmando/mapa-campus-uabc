@@ -548,8 +548,8 @@ async function bootstrap(): Promise<void> {
       else updateStrip();
     },
     onSearch: () => {
-      searchPanel.openList();
       showResults();
+      searchPanel.openList();
     },
   });
 

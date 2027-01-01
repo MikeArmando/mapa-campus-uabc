@@ -206,8 +206,14 @@ test('the arrow returns to the navigation while there is one', async ({
   await startNavigation(page, 'E45');
   await searchFromGuide(page);
   await expect(results(page).first()).toBeVisible();
+  await results(page).last().scrollIntoViewIfNeeded();
   await backArrow(page).click();
   await expect(guide(page)).toBeVisible();
+
+  await test.step('and the next search starts at the top of the list', async () => {
+    await searchFromGuide(page);
+    await expect(results(page).first()).toBeInViewport({ ratio: 1 });
+  });
 });
 
 for (const [name, viewport] of Object.entries({

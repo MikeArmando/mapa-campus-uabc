@@ -270,6 +270,7 @@ export class SearchPanel {
     ]) {
       element.classList.toggle('hidden', !open);
     }
+    this.listEl.scrollTop = 0;
     this.options.onListToggle();
   }
 
