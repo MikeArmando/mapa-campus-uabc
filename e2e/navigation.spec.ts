@@ -7,6 +7,7 @@ import {
   positionInView,
   returnStrip,
   searchFromGuide,
+  selectedLabel,
   startNavigation,
   waitForBuildings,
   waitForStillView,
@@ -191,6 +192,41 @@ test('"¿Dónde estoy?" centers the view once the navigation finds the person', 
   await context.setGeolocation(LIBRARY);
   await expect.poll(() => distanceToCenter(page)).toBeLessThan(25);
   await expect(guide(page)).toBeVisible();
+});
+
+test.describe('while the map looks for the person', () => {
+  test.beforeEach(async ({ page, context }) => {
+    await context.setGeolocation({ ...LIBRARY, accuracy: 400 });
+    await page.goto('/');
+    await startNavigation(page, 'E45');
+    await expect(toast(page)).toContainText('señal');
+    await locateButton(page).click();
+  });
+
+  test('the view stays on the destination if they ask for it', async ({
+    page,
+    context,
+  }) => {
+    await guide(page).getByRole('button', { name: 'Ver destino' }).click();
+    await context.setGeolocation(LIBRARY);
+    await expect(ownFigure(page)).toBeVisible();
+    await waitForStillView(destination(page));
+    await expect(destination(page)).toBeInViewport();
+  });
+
+  test('the view stays on another building if they choose it', async ({
+    page,
+    context,
+  }) => {
+    await searchFromGuide(page);
+    await chooseBuilding(page, 'E55');
+    await waitForStillView(selectedLabel(page));
+    const before = await selectedLabel(page).boundingBox();
+    await context.setGeolocation(LIBRARY);
+    await expect(ownFigure(page)).toHaveCount(1);
+    await page.waitForTimeout(1500);
+    expect(await selectedLabel(page).boundingBox()).toEqual(before);
+  });
 });
 
 test('another building becomes the destination without a second notice', async ({

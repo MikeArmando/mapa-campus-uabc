@@ -128,7 +128,10 @@ function setupGuidance({
   const panel = new NavigationPanel(
     requireElement<HTMLDivElement>('navigation-root'),
     {
-      onShowDestination: () => scene.focusDestination(),
+      onShowDestination: () => {
+        if (!isPlaced) pendingView = 'destination';
+        scene.focusDestination();
+      },
       onSearch,
       onStop: () => {
         ownLocation.stop();
@@ -234,6 +237,10 @@ function setupGuidance({
       showDestination(building);
       onNavigationStart();
       scene.focusDestination();
+    },
+    /** The person chose to see something else, so finding them moves nothing. */
+    cancelPendingView(): void {
+      pendingView = null;
     },
     foldPanel: () => panel.fold(),
     unfoldPanel: () => panel.unfold(),
@@ -591,6 +598,11 @@ async function bootstrap(): Promise<void> {
     },
   });
 
+  const focusBuilding = (id: string): void => {
+    guidance.cancelPendingView();
+    scene.focusBuilding(id);
+  };
+
   const notice = new NavigationNotice(
     requireElement<HTMLDivElement>('navigation-notice-root'),
     {
@@ -604,7 +616,7 @@ async function bootstrap(): Promise<void> {
   searchPanel = new SearchPanel(searchRoot, {
     onSelectBuilding: (building) => {
       showBuilding(building, searchPanel.isListOpen);
-      scene.focusBuilding(building.id);
+      focusBuilding(building.id);
     },
     onFilterChange: (matchingIds) => {
       scene.setSearchHighlight(matchingIds);
@@ -616,7 +628,7 @@ async function bootstrap(): Promise<void> {
   buildingCard = new BuildingCard(requireElement('building-card-root'), {
     onBack: showResults,
     onClose: goToStart,
-    onFocusBuilding: (id) => scene.focusBuilding(id),
+    onFocusBuilding: focusBuilding,
     onNavigate: askForDirections,
     onCopyLink: (url) => {
       void copyTextToClipboard(url).then((copied) => {
@@ -635,6 +647,7 @@ async function bootstrap(): Promise<void> {
       scene.applySettings(nextSettings);
     },
     onResetCamera: () => {
+      guidance.cancelPendingView();
       scene.resetCamera();
     },
     onToggleOwnLocation: guidance.toggleOwnLocation,

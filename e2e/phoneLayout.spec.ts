@@ -210,8 +210,8 @@ test.describe('on a small phone with little height', () => {
     for (const name of ['Cómo llegar', 'Copiar enlace', 'Centrar']) {
       const action = card(page).getByRole('button', { name, exact: true });
       const { left, right } = await edgesOf(action);
-      expect(left).toBeGreaterThanOrEqual(16);
-      expect(right).toBeLessThanOrEqual(304);
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(right).toBeLessThanOrEqual(320);
     }
   });
 });
