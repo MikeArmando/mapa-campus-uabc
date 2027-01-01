@@ -48,6 +48,24 @@ async function expectCentered(label: Locator, free: Edges): Promise<void> {
   }).toPass();
 }
 
+/** Measures in the page, because a message can end before a slow test looks. */
+function showMessage(page: Page): Promise<Edges & { isCovered: boolean }> {
+  return page
+    .getByRole('button', { name: '¿Dónde estoy?' })
+    .evaluate((button: HTMLElement) => {
+      button.click();
+      const box = document.querySelector<HTMLElement>('#toast-box')!;
+      for (const animation of box.getAnimations()) animation.finish();
+      const { left, right, top, bottom } = box.getBoundingClientRect();
+      const y = (top + bottom) / 2;
+      const isCovered = [0.1, 0.5, 0.9].some((part) => {
+        const x = left + (right - left) * part;
+        return !box.contains(document.elementFromPoint(x, y));
+      });
+      return { left, right, top, bottom, isCovered };
+    });
+}
+
 async function expectOptionsInReach(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Opciones del mapa' }).click();
   const options = page.locator('#map-options');
@@ -142,18 +160,8 @@ test.describe('on half of a phone screen', () => {
     await startSharing(page);
     await page.getByRole('button', { name: 'Cerrar Personas' }).click();
     await chooseBuilding(page, 'E55');
-    await page.getByRole('button', { name: 'Copiar enlace directo' }).click();
-    const message = page.locator('#toast-box');
-    await expect(message).toBeVisible();
-    const isCovered = await message.evaluate((box) => {
-      const { left, right, top, bottom } = box.getBoundingClientRect();
-      const y = (top + bottom) / 2;
-      return [0.1, 0.5, 0.9].some((part) => {
-        const x = left + (right - left) * part;
-        return !box.contains(document.elementFromPoint(x, y));
-      });
-    });
-    expect(isCovered).toBe(false);
+    await expect(card(page)).toBeVisible();
+    expect((await showMessage(page)).isCovered).toBe(false);
   });
 });
 
@@ -222,10 +230,11 @@ test.describe('on a phone', () => {
       document
         .querySelector<HTMLElement>('[aria-controls="navigation-options"]')!
         .click();
-      const end = performance.now() + 4000;
-      while (performance.now() < end) {
+      // The number of frames per second depends on the computer
+      for (let still = 0; still < 5;) {
         await new Promise(requestAnimationFrame);
         seen.push(label.getBoundingClientRect().top);
+        still = seen.at(-1) === seen.at(-2) ? still + 1 : 0;
       }
       return seen;
     });
@@ -296,12 +305,9 @@ test.describe('on a phone', () => {
     await page.goto('/');
     await startSharing(page);
     await page.getByRole('button', { name: 'Cerrar Personas' }).click();
-    await page.getByRole('button', { name: '¿Dónde estoy?' }).click();
-    const message = page.locator('#toast-box');
-    await expect(message).toBeVisible();
-    const [creditBox, bannerBox, messageBox] = await Promise.all(
-      [credit(page), page.locator('.sharing-pill'), message].map(edgesOf)
-    );
+    const creditBox = await edgesOf(credit(page));
+    const bannerBox = await edgesOf(page.locator('.sharing-pill'));
+    const messageBox = await showMessage(page);
     expect(bannerBox.top).toBeGreaterThanOrEqual(creditBox.bottom);
     expect(messageBox.top).toBeGreaterThanOrEqual(bannerBox.bottom);
     expect(messageBox.bottom).toBeLessThan(PHONE.height / 4);

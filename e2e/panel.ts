@@ -51,6 +51,10 @@ export async function waitForStillView(label: Locator): Promise<void> {
   await expect(async () => {
     const before = await label.boundingBox();
     await label.page().waitForTimeout(700);
+    // On a slow computer, that time can pass without a new frame
+    await label.evaluate(async () => {
+      for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+    });
     expect(before).not.toBeNull();
     expect(await label.boundingBox()).toEqual(before);
   }).toPass();
