@@ -124,7 +124,11 @@ test('a person who withdrew the permission is told that sharing stopped', async 
   page,
   context,
 }) => {
-  await context.clearPermissions();
+  // Clearing the permission before the reload could end the sharing too early
+  await page.route('**/auth/session', async (route) => {
+    await context.clearPermissions();
+    await route.continue();
+  });
   await page.reload();
   await expect(page.locator('#toast-box')).toContainText('Permiso');
   await expect(stop(page)).toBeHidden();
