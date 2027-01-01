@@ -156,6 +156,12 @@ test('the keyboard searches, opens the first result and returns', async ({
   await page.goto('/');
   await expect(showAllButton(page)).toBeVisible();
 
+  await test.step('a shortcut of the browser with "/" does not', async () => {
+    await page.keyboard.press('Control+/');
+    await expectStart(page);
+    await expect(searchField(page)).not.toBeFocused();
+  });
+
   await test.step('"/" goes to the search field', async () => {
     await page.keyboard.press('/');
     await expect(searchField(page)).toBeFocused();

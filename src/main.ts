@@ -604,7 +604,8 @@ async function bootstrap(): Promise<void> {
     if (event.defaultPrevented) return;
     if (document.querySelector('dialog[open]')) return;
     if (event.key === 'Escape') goBack();
-    if (event.key === '/' && !isTextField(event.target)) {
+    const hasModifier = event.ctrlKey || event.altKey || event.metaKey;
+    if (event.key === '/' && !hasModifier && !isTextField(event.target)) {
       event.preventDefault();
       showStep('search');
       searchPanel.focusField();
