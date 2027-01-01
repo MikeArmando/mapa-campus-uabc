@@ -1,6 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { peopleButton, waitForBuildings } from './panel';
-import { drawRarely, openPresence, signIn, startSharing } from './sharing';
+import {
+  drawRarely,
+  openPresence,
+  signIn,
+  startSharing,
+  stopButton,
+} from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
 const NOTE = 'Estoy en la biblioteca';
@@ -15,9 +21,8 @@ test.beforeEach(async ({ page, request }) => {
   await startSharing(page);
 });
 
-const stop = (page: Page) => page.getByRole('button', { name: 'Detener' });
 const showName = (page: Page) =>
-  page.getByRole('checkbox', { name: /Mostrar mi nombre/ });
+  page.getByRole('switch', { name: 'Mostrar mi nombre' });
 const note = (page: Page) => page.getByLabel('Tu nota');
 
 async function publishNote(page: Page): Promise<void> {
@@ -58,7 +63,7 @@ test('sharing goes on after reloads with the same name choice and note', async (
     await page.unroute(session);
     await page.reload();
   });
-  await expect(stop(page)).toBeVisible();
+  await expect(stopButton(page)).toBeVisible();
   await expect(page.locator('#toast-box')).toBeEmpty();
 
   await figure.click();
@@ -74,15 +79,15 @@ test('a person who stopped before the reload stays stopped', async ({
 }) => {
   await publishNote(page);
   await showName(page).check();
-  await stop(page).click();
+  await stopButton(page).click();
 
   await reloadConnected(page);
-  await expect(stop(page)).toBeHidden();
-  await expect(showName(page)).not.toBeChecked();
-  await page.getByRole('button', { name: 'Compartir ubicación' }).click();
+  await expect(stopButton(page)).toBeHidden();
+  await page.getByRole('button', { name: 'Compartir mi ubicación' }).click();
   await page.getByRole('checkbox', { name: /acepto compartir/ }).check();
   await page.getByRole('button', { name: 'Aceptar y compartir' }).click();
   await expect(note(page)).toHaveValue('');
+  await expect(showName(page)).not.toBeChecked();
 });
 
 test('a person can stop sharing before the connection returns', async ({
@@ -94,11 +99,11 @@ test('a person can stop sharing before the connection returns', async ({
     else socket.connectToServer();
   });
   await page.reload();
-  await stop(page).click();
+  await stopButton(page).click();
 
   isServerDown = false;
   await expect(peopleButton(page)).toHaveText(/\d/);
-  await expect(stop(page)).toBeHidden();
+  await expect(stopButton(page)).toBeHidden();
 });
 
 test('what a person turns off while the map loads stays off', async ({
@@ -111,13 +116,13 @@ test('what a person turns off while the map loads stays off', async ({
     loadMap = () => route.continue();
   });
   await page.reload({ waitUntil: 'commit' });
-  await stop(page).click();
+  await stopButton(page).click();
   await expect(locate).toHaveAttribute('aria-pressed', 'true');
   await locate.click();
 
   await loadMap();
   await waitForBuildings(page);
-  await expect(stop(page)).toBeHidden();
+  await expect(stopButton(page)).toBeHidden();
   await expect(locate).toHaveAttribute('aria-pressed', 'false');
 });
 
@@ -132,7 +137,7 @@ test('a person who withdrew the permission is told that sharing stopped', async 
   });
   await page.reload();
   await expect(page.locator('#toast-box')).toContainText('Permiso');
-  await expect(stop(page)).toBeHidden();
+  await expect(stopButton(page)).toBeHidden();
 });
 
 test.describe('on a phone', () => {
@@ -140,11 +145,11 @@ test.describe('on a phone', () => {
 
   test('a message leaves the button to stop uncovered', async ({ page }) => {
     await page.reload();
-    await expect(stop(page)).toBeVisible();
+    await expect(stopButton(page)).toBeVisible();
     await page.getByRole('button', { name: '¿Dónde estoy?' }).click();
     const message = page.locator('#toast-box');
     await expect(message).toBeVisible();
-    const button = (await stop(page).boundingBox())!;
+    const button = (await stopButton(page).boundingBox())!;
     const { y } = (await message.boundingBox())!;
     expect(y).toBeGreaterThan(button.y + button.height);
   });
@@ -169,8 +174,8 @@ test('another account does not go on sharing after a reload', async ({
   await expect(page.locator('#presence-panel-root')).toContainText(
     'Sesión de eva'
   );
-  await expect(stop(page)).toBeHidden();
-  await page.getByRole('button', { name: 'Compartir ubicación' }).click();
+  await expect(stopButton(page)).toBeHidden();
+  await page.getByRole('button', { name: 'Compartir mi ubicación' }).click();
   await expect(
     page.getByRole('checkbox', { name: /acepto compartir/ })
   ).not.toBeChecked();
@@ -185,14 +190,14 @@ test('a note deleted by reports does not come back after a reload', async ({
     deleteNote = () => socket.send(JSON.stringify({ t: 'note-removed' }));
   });
   await page.reload();
-  await expect(stop(page)).toBeVisible();
+  await expect(stopButton(page)).toBeVisible();
   await openPresence(page);
   await publishNote(page);
   deleteNote();
   await expect(note(page)).toHaveValue('');
 
   await page.reload();
-  await expect(stop(page)).toBeVisible();
+  await expect(stopButton(page)).toBeVisible();
   await openPresence(page);
   await expect(note(page)).toHaveValue('');
 });

@@ -224,6 +224,39 @@ test.describe('on a small phone with little height', () => {
   });
 });
 
+test.describe('on a narrow phone on its side', () => {
+  test.use({ viewport: { width: 568, height: 320 } });
+
+  test('a banner with a problem does not cover the controls', async ({
+    page,
+    context,
+  }) => {
+    await drawRarely(page);
+    await context.setGeolocation({ ...LIBRARY, accuracy: 150 });
+    await page.goto('/');
+    await startSharing(page);
+    await page.getByRole('button', { name: 'Cerrar Personas' }).click();
+    const banner = page.locator('.sharing-pill');
+    await expect(banner).toContainText('Señal GPS débil');
+    await expectApart(banner, controls(page));
+  });
+});
+
+test.describe('on a small phone', () => {
+  test.use({ viewport: SMALL_PHONE });
+
+  test('the button to publish a note is inside the screen', async ({
+    page,
+  }) => {
+    await drawRarely(page);
+    await page.goto('/');
+    await startSharing(page);
+    const publish = page.getByRole('button', { name: 'Publicar nota' });
+    await publish.scrollIntoViewIfNeeded();
+    expect((await edgesOf(publish)).right).toBeLessThanOrEqual(320 - 16);
+  });
+});
+
 test.describe('on half of a phone screen', () => {
   test.use({ viewport: { width: 360, height: 400 } });
 

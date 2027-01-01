@@ -14,7 +14,13 @@ import {
   startNavigation,
   waitForStillView,
 } from './panel';
-import { drawRarely, openPresence, signIn, startSharing } from './sharing';
+import {
+  drawRarely,
+  openPresence,
+  signIn,
+  startSharing,
+  stopButton,
+} from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
 const SOUTH = { latitude: 31.8637, longitude: -116.6671, accuracy: 8 };
@@ -198,10 +204,10 @@ test('"Personas" is a step that closes', async ({ page }) => {
     () => page.keyboard.press('Escape'),
   ]) {
     await openPresence(page);
-    await expect(heading(page, 'Personas')).toBeFocused();
+    await expect(heading(page, 'Personas en el campus')).toBeFocused();
     await expect(searchField(page)).toBeHidden();
     await close();
-    await expect(heading(page, 'Personas')).toBeHidden();
+    await expect(heading(page, 'Personas en el campus')).toBeHidden();
     await expect(mapTitle(page)).toBeFocused();
   }
 });
@@ -232,7 +238,7 @@ test.describe('with another person who shares', () => {
     await drawRarely(author);
     await author.goto('/');
     await startSharing(author);
-    await author.getByRole('checkbox', { name: /Mostrar mi nombre/ }).click();
+    await author.getByRole('switch', { name: 'Mostrar mi nombre' }).click();
   });
 
   test.afterEach(async () => {
@@ -250,7 +256,7 @@ test.describe('with another person who shares', () => {
     await page.getByRole('button', { name: 'Ver a ana' }).click();
     const profile = page.locator('#person-card-root article');
     await expect(profile.getByRole('heading')).toBeFocused();
-    await expect(heading(page, 'Personas')).toBeHidden();
+    await expect(heading(page, 'Personas en el campus')).toBeHidden();
 
     await test.step('when the note of the person changes', async () => {
       const close = profile.getByRole('button', { name: 'Cerrar perfil' });
@@ -271,7 +277,7 @@ test.describe('with another person who shares', () => {
     });
 
     await test.step('and passes it on when the person leaves', async () => {
-      await author.getByRole('button', { name: 'Detener' }).click();
+      await stopButton(author).click();
       await expect(profile).toBeHidden();
       await expect(mapTitle(page)).toBeFocused();
     });

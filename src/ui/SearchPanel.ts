@@ -134,7 +134,7 @@ export class SearchPanel {
   private readonly inputEl = el('input', {
     type: 'search',
     className:
-      'h-12 w-full appearance-none rounded-md border-2 border-strong bg-input py-0 pr-control-md pl-control-md font-body placeholder-shown:pr-3 text-body-md text-primary text-ellipsis select-text placeholder:text-secondary placeholder:opacity-100 focus:border-focus focus:outline-2 focus:-outline-offset-1 focus:outline-focus [&::-webkit-search-cancel-button]:hidden',
+      'text-field h-12 w-full appearance-none pr-control-md pl-control-md placeholder-shown:pr-3 text-ellipsis [&::-webkit-search-cancel-button]:hidden',
     placeholder: 'Edificio, facultad o servicio',
     autocomplete: 'off',
     enterKeyHint: 'search',

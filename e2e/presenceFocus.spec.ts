@@ -25,7 +25,7 @@ test('presence updates keep the keyboard focus', async ({ page, context }) => {
   await expect(panel).toContainText('±8 m');
 
   await test.step('in the panel when the count changes', async () => {
-    const stop = panel.getByRole('button', { name: 'Detener' });
+    const stop = panel.getByRole('button', { name: 'Dejar de compartir' });
     await stop.focus();
     await page.request.post('/api/dev/simulate', { data: { count: 5 } });
     await expect(count).toHaveText('Personas · 6');
@@ -36,8 +36,8 @@ test('presence updates keep the keyboard focus', async ({ page, context }) => {
     await page.getByRole('button', { name: 'Cerrar Personas' }).click();
     const stop = banner.getByRole('button', { name: 'Detener' });
     await stop.focus();
-    await context.setGeolocation({ ...LIBRARY, accuracy: 20 });
-    await expect(banner).toContainText('±20 m');
+    await context.setGeolocation({ ...LIBRARY, accuracy: 150 });
+    await expect(banner).toContainText('Señal GPS débil');
     await expect(stop).toBeFocused();
   });
 });
@@ -61,25 +61,24 @@ test('a lost connection does not interrupt a note', async ({ page }) => {
   await expect(note).toHaveValue('Estoy en la biblioteca');
 });
 
-test('the consent dialog works with the keyboard', async ({ page }) => {
+test('the consent works with the keyboard', async ({ page }) => {
   await page.goto('/');
   await signIn(page);
-  const share = page.getByRole('button', { name: 'Compartir ubicación' });
-  const dialog = page.getByRole('dialog');
-  const hasFocus = () =>
-    dialog.evaluate((element) => element.contains(document.activeElement));
+  const share = page.getByRole('button', { name: 'Compartir mi ubicación' });
+  const title = (name: string) => page.getByRole('heading', { name });
 
   await share.press('Enter');
-  await expect(dialog).toBeVisible();
-  expect(await hasFocus()).toBe(true);
+  await expect(title('Compartir tu ubicación')).toBeFocused();
   await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  await expect(share).toBeFocused();
+  await expect(title('Personas en el campus')).toBeFocused();
 
   await share.press('Enter');
   await page.getByRole('checkbox', { name: /acepto compartir/ }).press('Space');
   await page
     .getByRole('button', { name: 'Aceptar y compartir' })
     .press('Enter');
-  await expect(page.getByRole('button', { name: 'Detener' })).toBeFocused();
+  await expect(title('Compartes tu ubicación')).toBeFocused();
+
+  await page.getByRole('button', { name: 'Revocar permiso' }).press('Enter');
+  await expect(title('Personas en el campus')).toBeFocused();
 });

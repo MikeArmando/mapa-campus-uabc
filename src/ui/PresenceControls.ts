@@ -7,17 +7,20 @@ import type {
 } from '../services/presenceClient';
 import type { SharingState } from '../services/reloadState';
 import type { AuthSession } from '../types/campus';
-import { openConsentModal } from './consentModal';
 import { el, renderKeepingFocus } from './dom';
 import { createGoogleSignInLink } from './googleSignInLink';
-import { createIcon } from './icon';
-import { openPrivacyNotice } from './privacyNotice';
+import { createIcon, type IconName } from './icon';
+import { createIconButton } from './iconButton';
+import { createStatusBox, type Status } from './statusBox';
+import { createSwitch } from './switch';
 
 export interface PresenceControlsOptions {
-  modalRoot: HTMLElement;
   bannerRoot: HTMLElement;
   /** Why the last sign-in failed. */
   signInError?: string;
+  onClose: () => void;
+  onAskConsent: (hasName: boolean) => void;
+  onShowPrivacyNotice: () => void;
   onStartSharing: () => void;
   onStopSharing: () => void;
   onShowNameChange: (show: boolean) => void;
@@ -25,19 +28,15 @@ export interface PresenceControlsOptions {
   onNotify: (message: string) => void;
 }
 
-const FEEDBACK_TONES: Partial<Record<PresenceFeedbackKind, string>> = {
-  sharing_active: ' is-teal',
-  permission_denied: ' is-danger',
-  unsupported: ' is-danger',
-  low_accuracy: ' is-warn',
-  outside_campus: ' is-warn',
-  paused_background: ' is-warn',
-};
-
 const NOT_SENT_TEXTS: Partial<Record<PresenceFeedbackKind, string>> = {
   low_accuracy: 'Señal GPS débil: tu ubicación no se envía',
   outside_campus: 'Fuera del campus: tu ubicación no se envía',
 };
+
+const SEARCHING = 'Buscando tu ubicación…';
+
+const RECOVERED: Status = { tone: 'success', title: 'Señal recuperada' };
+const RECOVERED_MS = 5000;
 
 function createTextButton(
   label: string,
@@ -45,13 +44,16 @@ function createTextButton(
 ): HTMLButtonElement {
   return el(
     'button',
-    { type: 'button', className: 'link-btn', onclick },
+    {
+      type: 'button',
+      className: 'text-link min-h-control-md text-label-md',
+      onclick,
+    },
     label
   );
 }
 
 export class PresenceControls {
-  private readonly root: HTMLElement;
   private readonly options: PresenceControlsOptions;
 
   private session: AuthSession | null = getSession();
@@ -61,63 +63,78 @@ export class PresenceControls {
   private note = '';
   private noteError = '';
   private connectionStatus: PresenceConnectionStatus = 'disconnected';
-  private connectionDetail = '';
+  /** Stays while the map tries to connect again. */
+  private connectionProblem: Status | null = null;
   private feedback: PresenceFeedback | null = null;
+  /** Null without a connection, when it is unknown. */
+  private peopleCount: number | null = null;
+  private hasLostSignal = false;
+  private recoveryTimer: number | null = null;
   private readonly unsubscribeAuth: () => void;
 
   // Updated in place: a full render would drop the keyboard focus
-  private readonly statusTitle = el('div', {
-    className: 'sharing-status-title',
+  private readonly title = el('h2', {
+    id: 'people-title',
+    className: 'step-title',
+    tabIndex: -1,
   });
-  private readonly statusDetail = el('div');
-  private readonly statusBox = el('div');
-  private readonly feedbackBox = el('div');
-  private readonly connectionText = el('div', {
-    className: 'connection-problem text-muted',
+  private readonly subtitle = el('p', {
+    className:
+      'm-0 mt-[2px] flex items-center gap-[6px] text-body-sm text-secondary empty:hidden',
   });
-  private readonly consentButton = createTextButton('Consentimiento', () =>
-    this.openConsent(false)
-  );
-  private readonly privacyButton = el(
-    'button',
-    {
-      type: 'button',
-      className: 'link-btn',
-      onclick: () => openPrivacyNotice(this.options.modalRoot),
-    },
-    'aviso de privacidad'
+  private readonly content = el('div', {
+    className: 'custom-scroll min-h-0 overflow-y-auto p-4 short:pt-2',
+  });
+  private readonly statusSlot = el('div', { className: '[&>*]:mb-4' });
+  private shownStatus: Status | null = null;
+  private readonly revokeButton = createTextButton('Revocar permiso', () => {
+    this.consentAccepted = false;
+    if (this.isSharing) this.options.onStopSharing();
+    else this.render();
+  });
+  private readonly privacyButton = createTextButton('aviso de privacidad', () =>
+    this.options.onShowPrivacyNotice()
   );
   private readonly shareButton = el('button', {
     type: 'button',
     onclick: () => {
       if (this.isSharing) this.options.onStopSharing();
       else if (this.consentAccepted) this.options.onStartSharing();
-      else this.openConsent(true);
+      else this.options.onAskConsent(Boolean(this.session?.name));
     },
   });
-  private readonly showNameCheckbox = el('input', {
-    type: 'checkbox',
-    onchange: () => {
-      this.showName = this.showNameCheckbox.checked;
-      this.options.onShowNameChange(this.showName);
-      this.renderAll();
-    },
-  });
+  private readonly showNameSwitch = createSwitch('Mostrar mi nombre', (show) =>
+    this.changeShowName(show)
+  );
   private readonly noteInput = el('input', {
     id: 'presence-note-input',
     type: 'text',
     maxLength: MAX_NOTE_LENGTH,
     autocomplete: 'off',
-    className: 'text-input',
+    className: 'text-field h-control-md min-w-0 flex-1 px-3',
     placeholder: 'Estoy en la biblioteca',
   });
-  private readonly bannerText = el('span');
+  private readonly bannerIcon = el('span', { className: 'shrink-0' });
+  private readonly bannerText = el('span', { className: 'min-w-0' });
   private readonly banner = this.createBanner();
 
   constructor(root: HTMLElement, options: PresenceControlsOptions) {
-    this.root = root;
     this.options = options;
-    this.connectionText.setAttribute('role', 'status');
+    this.statusSlot.setAttribute('role', 'status');
+    root.replaceChildren(
+      el(
+        'header',
+        { className: 'flex shrink-0 items-start gap-2 px-4 pt-4' },
+        el(
+          'div',
+          { className: 'min-w-0 flex-1 pt-[6px]' },
+          this.title,
+          this.subtitle
+        ),
+        createIconButton('close', 'Cerrar Personas', options.onClose, '-mr-2')
+      ),
+      this.content
+    );
 
     this.unsubscribeAuth = onAuthChange((session) => {
       this.session = session;
@@ -127,10 +144,10 @@ export class PresenceControls {
         this.showName = false;
         this.resetNote();
       }
-      this.renderAll();
+      this.render();
     });
 
-    this.renderAll();
+    this.render();
   }
 
   public setConnectionStatus(
@@ -138,19 +155,36 @@ export class PresenceControls {
     detail = ''
   ): void {
     this.connectionStatus = status;
-    this.connectionDetail = detail;
-    this.updateConnectionText();
+    if (status === 'connected') {
+      this.connectionProblem = null;
+      // It can be about the connection, which is back
+      if (this.feedback?.kind === 'unavailable') this.feedback = null;
+    } else if (status !== 'connecting') {
+      this.connectionProblem = {
+        // Once disconnected, it does not try again
+        tone: status === 'error' ? 'warning' : 'danger',
+        title: 'Sin conexión',
+        detail: detail || 'No hay conexión con el servidor.',
+      };
+    }
     this.updateStatus();
-    this.renderBanner();
+  }
+
+  public setPeopleCount(count: number | null): void {
+    this.peopleCount = count;
+    this.updateSubtitle();
   }
 
   public setSharing(sharing: boolean): void {
     this.isSharing = sharing;
+    this.feedback = null;
+    this.hasLostSignal = false;
+    this.endRecovery();
     if (!sharing) {
       this.showName = false;
       this.resetNote();
     }
-    this.renderAll();
+    this.render();
   }
 
   /** Null unless the person is sharing. */
@@ -161,6 +195,14 @@ export class PresenceControls {
       showName: this.showName,
       note: this.note,
     };
+  }
+
+  /** The person accepted to be seen, with or without their name. */
+  public acceptConsent(showName: boolean): void {
+    this.consentAccepted = true;
+    this.options.onStartSharing();
+    if (this.isSharing && showName) this.changeShowName(true);
+    this.render();
   }
 
   /** Goes on with what the person had accepted before reloading the page. */
@@ -180,25 +222,24 @@ export class PresenceControls {
   }
 
   public setFeedback(feedback: PresenceFeedback): void {
-    const isFirst = this.feedback === null;
-    this.feedback = feedback;
-    if (isFirst) this.render();
-    else {
-      this.updateFeedbackBox();
-      this.updateStatus();
-    }
-    this.renderBanner();
+    // The person only reads this after they return, when the map already looks
+    // for their location again
+    const isPaused = feedback.kind === 'paused_background';
+    this.feedback = isPaused ? null : feedback;
+    this.updateStatus();
   }
 
   public dispose(): void {
     this.unsubscribeAuth();
-    this.options.modalRoot.innerHTML = '';
+    this.endRecovery();
     this.options.bannerRoot.innerHTML = '';
   }
 
-  private renderAll(): void {
-    this.render();
-    this.renderBanner();
+  private changeShowName(show: boolean): void {
+    this.showName = show;
+    this.showNameSwitch.input.checked = show;
+    this.options.onShowNameChange(show);
+    this.updateSubtitle();
   }
 
   private resetNote(): void {
@@ -207,117 +248,177 @@ export class PresenceControls {
     this.noteInput.value = '';
   }
 
-  private updateConnectionText(): void {
-    this.connectionText.textContent = this.formatConnectionProblem();
+  /** What the person should know now, or null if all is well. */
+  private getStatus(): Status | null {
+    const { connectionProblem, feedback } = this;
+    if (!this.isSharing) {
+      const isDenied = feedback?.kind === 'permission_denied';
+      const cannotShare = isDenied || feedback?.kind === 'unsupported';
+      if (connectionProblem && !cannotShare) return connectionProblem;
+      if (!feedback) return null;
+      const title = feedback.message;
+      if (feedback.kind === 'stopped') return { tone: 'success', title };
+      return {
+        tone: 'danger',
+        title,
+        detail: isDenied ? 'Activa la ubicación en tu navegador.' : undefined,
+      };
+    }
+    if (connectionProblem) {
+      return {
+        ...connectionProblem,
+        title: 'Sin conexión: tu ubicación no se envía',
+      };
+    }
+    if (this.connectionStatus !== 'connected') return null;
+    if (!feedback || feedback.kind === 'sharing_active') return null;
+    return {
+      tone: 'warning',
+      title: NOT_SENT_TEXTS[feedback.kind] ?? SEARCHING,
+      detail: feedback.message,
+    };
   }
 
   private updateStatus(): void {
-    const isConnected = this.connectionStatus === 'connected';
-    const kind = this.feedback?.kind;
-    const tone = isConnected ? kind && FEEDBACK_TONES[kind] : ' is-warn';
-    this.statusBox.className = `info-box sharing-status${tone ?? ''}`;
-    this.statusTitle.textContent = this.formatStatus();
-    this.statusDetail.textContent = isConnected
-      ? kind === 'sharing_active'
-        ? ''
-        : (this.feedback?.message ?? '')
-      : this.formatConnectionProblem();
+    const status = this.getStatus();
+    if (status) {
+      this.endRecovery();
+      if (this.isSharing) this.hasLostSignal = true;
+    } else if (this.feedback?.kind === 'sharing_active' && this.hasLostSignal) {
+      this.hasLostSignal = false;
+      this.recoveryTimer = window.setTimeout(() => {
+        this.endRecovery();
+        this.updateStatus();
+      }, RECOVERED_MS);
+    }
+    const shown = status ?? (this.recoveryTimer === null ? null : RECOVERED);
+    // Screen readers would read it again
+    if (JSON.stringify(shown) !== JSON.stringify(this.shownStatus)) {
+      this.shownStatus = shown;
+      this.statusSlot.replaceChildren(
+        ...(shown ? [createStatusBox(shown)] : [])
+      );
+    }
+    this.updateSubtitle();
+    this.renderBanner(status);
   }
 
-  private updateFeedbackBox(): void {
-    if (!this.feedback) return;
-    const { kind, message } = this.feedback;
-    this.feedbackBox.className = `info-box${FEEDBACK_TONES[kind] ?? ''}`;
-    this.feedbackBox.textContent = message;
+  private endRecovery(): void {
+    if (this.recoveryTimer !== null) window.clearTimeout(this.recoveryTimer);
+    this.recoveryTimer = null;
+  }
+
+  private updateSubtitle(): void {
+    const [icon, text] = this.formatSubtitle();
+    this.subtitle.replaceChildren(
+      ...(text ? [createIcon(icon), el('span', {}, text)] : [])
+    );
+  }
+
+  private formatSubtitle(): [icon: IconName, text: string] {
+    if (!this.session) return ['people', ''];
+    const isConnecting =
+      this.connectionStatus !== 'connected' && !this.connectionProblem;
+    if (!this.isSharing) {
+      if (isConnecting) return ['people', 'Conectando…'];
+      const count = this.peopleCount;
+      if (count === null) return ['people', ''];
+      const verb = count === 1 ? 'comparte' : 'comparten';
+      return ['people', `${count} ${verb} su ubicación`];
+    }
+    const name = this.showName ? 'Con tu nombre' : 'Sin tu nombre';
+    if (isConnecting) return ['sharing', `${name}, conectando…`];
+    if (!this.feedback) return ['sharing', `${name}, buscando tu ubicación…`];
+    return this.feedback.kind === 'sharing_active' && !this.connectionProblem
+      ? ['sharing', `${name}, ±${this.feedback.accuracy}\u00a0m`]
+      : ['sharing', name];
   }
 
   private render(): void {
-    this.updateConnectionText();
-    this.updateFeedbackBox();
     this.updateStatus();
-    renderKeepingFocus(this.root, () =>
-      this.session
-        ? this.renderSignedInBlock(this.session)
-        : this.renderAuthBlock()
+    this.title.textContent =
+      this.session && this.isSharing
+        ? 'Compartes tu ubicación'
+        : 'Personas en el campus';
+    renderKeepingFocus(
+      this.content,
+      () =>
+        this.session
+          ? this.renderSignedInBlock(this.session)
+          : this.renderAuthBlock(),
+      this.title
     );
   }
 
   private renderAuthBlock(): HTMLElement {
-    const box = el(
-      'div',
-      { className: 'presence-section' },
-      el(
-        'div',
-        { className: 'sign-in-intro' },
-        'Inicia sesión con tu cuenta @uabc.edu.mx para ver en el mapa las figuras animadas de quienes comparten su ubicación.'
-      )
-    );
     const { signInError } = this.options;
-    if (signInError) {
-      box.append(el('div', { className: 'info-box is-danger' }, signInError));
-    }
-    box.append(
+    return el(
+      'div',
+      { className: 'flex flex-col gap-4' },
+      // Only one of them, so that both buttons fit on a small phone
+      signInError
+        ? createStatusBox({
+            tone: 'danger',
+            title: 'No se pudo iniciar sesión',
+            detail: signInError,
+          })
+        : el(
+            'p',
+            { className: 'm-0 text-pretty' },
+            'Con tu cuenta @uabc.edu.mx ves en el mapa a quienes comparten su ubicación.'
+          ),
       createGoogleSignInLink(),
       el(
-        'div',
-        { className: 'sign-in-privacy text-muted' },
+        'p',
+        { className: '-my-3 text-body-sm text-secondary' },
         'Consulta antes el ',
-        this.privacyButton
+        this.privacyButton,
+        '.'
       )
     );
-    return box;
   }
 
   private renderSignedInBlock(session: AuthSession): HTMLElement {
-    this.shareButton.className = `btn-primary ${this.isSharing ? 'btn-danger' : 'btn-teal'}`;
-    this.shareButton.replaceChildren(
-      ...(this.isSharing
-        ? ['Detener']
-        : [createIcon('sharing'), 'Compartir ubicación'])
-    );
-    const box = el('div', { className: 'presence-section' });
+    const box = el('div', { className: 'flex flex-col gap-4 short:gap-2' });
+    this.shareButton.className = `w-full ${this.isSharing ? 'button-stop' : 'button-brand'}`;
     if (this.isSharing) {
-      box.append(this.renderStatus());
+      this.shareButton.replaceChildren('Dejar de compartir');
     } else {
+      this.shareButton.replaceChildren(
+        createIcon('sharing'),
+        'Compartir mi ubicación'
+      );
       box.append(
         el(
-          'div',
-          { className: 'sign-in-intro' },
-          'Las personas que comparten su ubicación aparecen en el mapa como figuras animadas. Comparte la tuya desde el campus para que aparezca tu figura.'
-        ),
-        this.shareButton
+          'p',
+          { className: 'm-0 text-pretty' },
+          'Toca a una persona en el mapa para ver su nota. Tú apareces solo si compartes.'
+        )
       );
-      if (this.feedback) box.append(this.feedbackBox);
     }
-    if (session.name) box.append(this.renderShowNameToggle(session.name));
-    if (this.isSharing) box.append(this.renderNoteForm());
-    else box.append(this.connectionText);
+    box.append(el('div', {}, this.statusSlot, this.shareButton));
+    if (this.isSharing) {
+      this.showNameSwitch.input.checked = this.showName;
+      if (session.name) box.append(this.showNameSwitch.row);
+      box.append(this.renderNoteForm());
+    }
     box.append(this.renderFooter(session));
     return box;
-  }
-
-  private renderStatus(): HTMLElement {
-    const text = el(
-      'div',
-      { className: 'sharing-status-text' },
-      this.statusTitle,
-      this.statusDetail
-    );
-    text.setAttribute('role', 'status');
-    this.statusBox.replaceChildren(text, this.shareButton);
-    return this.statusBox;
   }
 
   private renderFooter(session: AuthSession): HTMLElement {
     return el(
       'div',
-      { className: 'presence-footer' },
+      {
+        className:
+          '-my-2 flex items-center gap-4 text-body-sm text-secondary [&>button]:shrink-0',
+      },
       el(
         'span',
-        {},
+        { className: 'mr-auto min-w-0 wrap-anywhere' },
         session.name ? `Sesión de ${session.name}` : 'Sesión iniciada'
       ),
-      this.consentButton,
+      ...(this.consentAccepted ? [this.revokeButton] : []),
       createTextButton('Salir', () => {
         this.options.onStopSharing();
         signOut().catch((err: unknown) => {
@@ -330,21 +431,11 @@ export class PresenceControls {
     );
   }
 
-  private renderShowNameToggle(name: string): HTMLElement {
-    this.showNameCheckbox.checked = this.showName;
-    return el(
-      'label',
-      { className: 'plain-checkbox' },
-      this.showNameCheckbox,
-      el('span', {}, `Mostrar mi nombre (${name}) a cualquier cuenta UABC`)
-    );
-  }
-
   private renderNoteForm(): HTMLElement {
     const saveNote = (raw: string): void => {
       const text = normalizeNote(raw);
       if (text === null) {
-        this.noteError = `La nota admite hasta ${MAX_NOTE_LENGTH} caracteres y no puede llevar enlaces.`;
+        this.noteError = 'La nota no puede llevar enlaces.';
       } else {
         this.note = text;
         this.noteError = '';
@@ -357,13 +448,13 @@ export class PresenceControls {
     };
     const actions = el(
       'div',
-      { className: 'note-form-row' },
+      { className: 'flex gap-2' },
       this.noteInput,
       el(
         'button',
         {
           type: 'submit',
-          className: 'btn-secondary',
+          className: 'button-quiet shrink-0',
           ariaLabel: this.note ? 'Cambiar nota' : 'Publicar nota',
         },
         this.note ? 'Cambiar' : 'Publicar'
@@ -371,22 +462,13 @@ export class PresenceControls {
     );
     if (this.note) {
       actions.append(
-        el(
-          'button',
-          {
-            type: 'button',
-            className: 'btn-secondary',
-            ariaLabel: 'Borrar nota',
-            onclick: () => saveNote(''),
-          },
-          'Borrar'
-        )
+        createIconButton('close', 'Borrar nota', () => saveNote(''))
       );
     }
-    const form = el(
+    return el(
       'form',
       {
-        className: 'presence-field',
+        className: 'm-0 flex flex-col gap-2',
         onsubmit: (e: SubmitEvent) => {
           e.preventDefault();
           saveNote(this.noteInput.value);
@@ -394,47 +476,46 @@ export class PresenceControls {
       },
       el(
         'label',
-        { className: 'field-label', htmlFor: this.noteInput.id },
+        { className: 'text-label-md', htmlFor: this.noteInput.id },
         'Tu nota'
       ),
       actions,
+      ...(this.noteError ? [this.renderNoteError()] : []),
       el(
-        'div',
-        { className: 'text-muted' },
-        'La ve cualquier cuenta UABC y se borra al detenerte. No escribas datos personales.'
+        'p',
+        { className: 'm-0 text-body-sm text-pretty text-secondary' },
+        'La ve cualquier cuenta de la UABC y se borra cuando dejas de compartir. No escribas datos personales.'
       )
     );
-    if (this.noteError) {
-      const error = el(
-        'div',
-        { className: 'info-box is-danger' },
-        this.noteError
-      );
-      error.setAttribute('role', 'alert');
-      form.append(error);
-    }
-    return form;
   }
 
-  private formatConnectionProblem(): string {
-    if (this.connectionStatus === 'connected') return '';
-    if (this.connectionStatus === 'connecting') return 'Conectando…';
-    return this.connectionDetail || 'Sin conexión con el servidor.';
+  private renderNoteError(): HTMLElement {
+    const error = el(
+      'p',
+      {
+        className: 'm-0 flex items-center gap-[6px] text-body-sm font-medium',
+      },
+      createIcon('warning'),
+      this.noteError
+    );
+    error.setAttribute('role', 'alert');
+    return error;
   }
 
   private createBanner(): HTMLElement {
-    const dot = el('span', { className: 'sharing-pill-dot' });
-    dot.setAttribute('aria-hidden', 'true');
     return el(
       'div',
-      { className: 'sharing-pill fade-in-up' },
-      dot,
+      {
+        className:
+          'sharing-pill fade-in-up panel pointer-events-auto flex max-w-full items-center gap-2 rounded-full px-4 font-body text-label-md text-primary shadow-sm',
+      },
+      this.bannerIcon,
       this.bannerText,
       el(
         'button',
         {
           type: 'button',
-          className: 'sharing-stop-mini',
+          className: 'text-link ml-2 min-h-control-md shrink-0 text-label-md',
           onclick: () => this.options.onStopSharing(),
         },
         'Detener'
@@ -442,50 +523,19 @@ export class PresenceControls {
     );
   }
 
-  private renderBanner(): void {
+  private renderBanner(status: Status | null): void {
     const { bannerRoot } = this.options;
     if (!this.isSharing) {
       bannerRoot.replaceChildren();
       return;
     }
-
-    this.bannerText.textContent = this.formatStatus();
+    this.bannerIcon.replaceChildren(createIcon(status ? 'warning' : 'sharing'));
+    this.bannerText.textContent = status?.title ?? this.formatSharing();
     if (!this.banner.isConnected) bannerRoot.replaceChildren(this.banner);
   }
 
-  private formatStatus(): string {
-    if (this.connectionStatus !== 'connected') {
-      return 'Sin conexión: tu ubicación no se envía';
-    }
-    if (this.feedback?.kind === 'sharing_active') {
-      return `Compartiendo ${
-        this.showName ? 'con tu nombre' : 'sin nombre'
-      } (±${this.feedback.accuracy}\u00a0m)`;
-    }
-    return (
-      (this.feedback && NOT_SENT_TEXTS[this.feedback.kind]) ??
-      'Buscando tu ubicación…'
-    );
-  }
-
-  private openConsent(startAfterAccept: boolean): void {
-    openConsentModal(this.options.modalRoot, {
-      accepted: this.consentAccepted,
-      acceptLabel: startAfterAccept
-        ? 'Aceptar y compartir'
-        : 'Guardar consentimiento',
-      onAccept: () => {
-        this.consentAccepted = true;
-        this.render();
-        if (startAfterAccept) this.options.onStartSharing();
-      },
-      onReject: () => {
-        if (this.consentAccepted) {
-          this.consentAccepted = false;
-          this.options.onStopSharing();
-        }
-        this.render();
-      },
-    });
+  private formatSharing(): string {
+    if (this.connectionStatus !== 'connected') return 'Conectando…';
+    return this.feedback ? 'Compartes tu ubicación' : SEARCHING;
   }
 }
