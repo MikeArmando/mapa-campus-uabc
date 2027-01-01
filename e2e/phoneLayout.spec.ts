@@ -158,6 +158,9 @@ for (const [name, viewport] of Object.entries({
       expect(creditBox.left).toBeLessThan(20);
       expect(creditBox.right).toBeLessThan(viewport.width - 4);
       expect(creditBox.top).toBeLessThan(20);
+      for (const link of await credit(page).getByRole('link').all()) {
+        await link.click({ trial: true });
+      }
     });
 
     test('every option of the map can be reached over the tallest panel', async ({

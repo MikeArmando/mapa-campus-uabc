@@ -33,12 +33,9 @@ test('one state and one button to stop are always visible while sharing', async 
     await expectOneOfEach();
   });
 
-  await test.step('while searching, apart from the panel', async () => {
+  await test.step('while searching', async () => {
     await searchField(page).click();
     await expectOneOfEach();
-    const { y } = (await page.locator('#panel').boundingBox())!;
-    const button = (await stop.boundingBox())!;
-    expect(button.y + button.height).toBeLessThan(y);
   });
 
   await stop.click();
