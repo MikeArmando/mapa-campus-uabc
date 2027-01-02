@@ -122,7 +122,7 @@ test('the view follows the person until they move it', async ({
 });
 
 test.describe('on a phone on its side', () => {
-  test.use({ viewport: { width: 667, height: 350 } });
+  test.use({ viewport: { width: 667, height: 300 } });
 
   test('turning the own location off keeps the place in a long card', async ({
     page,

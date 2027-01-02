@@ -3,6 +3,7 @@ import {
   card,
   chooseBuilding,
   controls,
+  edgesOf,
   expectApart,
   guide,
   panel,
@@ -11,6 +12,7 @@ import {
   startNavigation,
   waitForBuildings,
   waitForStillView,
+  type Edges,
 } from './panel';
 import { drawRarely, startSharing } from './sharing';
 
@@ -22,18 +24,6 @@ const SIDEWAYS_PHONE = { width: 844, height: 390 };
 test.use({ permissions: ['geolocation'], geolocation: LIBRARY });
 
 const credit = (page: Page) => page.getByRole('contentinfo');
-
-interface Edges {
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-}
-
-async function edgesOf(locator: Locator): Promise<Edges> {
-  const { x, y, width, height } = (await locator.boundingBox())!;
-  return { left: x, right: x + width, top: y, bottom: y + height };
-}
 
 /** The label is over the roof, so it is a little above the building. */
 async function expectCentered(label: Locator, free: Edges): Promise<void> {
@@ -111,7 +101,9 @@ async function expectOptionsInReach(page: Page): Promise<void> {
     });
   });
   expect(isCovered).toBe(false);
-  for (const option of await options.getByRole('button').all()) {
+  const items = options.getByRole('switch').or(options.getByRole('button'));
+  await expect(items).toHaveCount(3);
+  for (const option of await items.all()) {
     await option.scrollIntoViewIfNeeded();
     // The scroll moves by whole pixels
     await expect(option).toBeInViewport({ ratio: 0.98 });
@@ -121,9 +113,32 @@ async function expectOptionsInReach(page: Page): Promise<void> {
 
 for (const [name, viewport] of Object.entries({
   'a small phone': SMALL_PHONE,
+  'a narrow phone on its side': { width: 568, height: 320 },
+})) {
+  test.describe(`on ${name}`, () => {
+    test.use({ viewport });
+
+    test('the options fit without scrolling', async ({ page }) => {
+      await drawRarely(page);
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Opciones del mapa' }).click();
+      const hidden = await page
+        .locator('#map-options')
+        .evaluate((menu) => [
+          menu.scrollWidth - menu.clientWidth,
+          menu.scrollHeight - menu.clientHeight,
+        ]);
+      expect(hidden).toEqual([0, 0]);
+    });
+  });
+}
+
+for (const [name, viewport] of Object.entries({
+  'a small phone': SMALL_PHONE,
   'a phone': PHONE,
   'a wide phone': { width: 768, height: 501 },
   'a narrow phone on its side': { width: 568, height: 320 },
+  'a tiny phone on its side': { width: 480, height: 320 },
   'half of a phone screen': { width: 360, height: 400 },
 })) {
   test.describe(`on ${name}`, () => {
@@ -286,8 +301,8 @@ for (const [name, viewport] of Object.entries({
       await page.goto('/');
       const box = await edgesOf(panel(page));
       expect(box.right - box.left).toBe(372);
-      expect(box.left).toBeLessThan(20);
-      expect(box.top).toBeLessThan(20);
+      expect(box.left).toBe(16);
+      expect(box.top).toBe(16);
     });
 
     test('the chosen building is in the middle of the map that the panel leaves free', async ({

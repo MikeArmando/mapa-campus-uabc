@@ -75,6 +75,18 @@ export async function positionInView(
   return { x, y: y - freeHeight / 2 };
 }
 
+export interface Edges {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+export async function edgesOf(locator: Locator): Promise<Edges> {
+  const { x, y, width, height } = (await locator.boundingBox())!;
+  return { left: x, right: x + width, top: y, bottom: y + height };
+}
+
 export async function expectApart(a: Locator, b: Locator): Promise<void> {
   await expect(async () => {
     const [boxA, boxB] = [(await a.boundingBox())!, (await b.boundingBox())!];

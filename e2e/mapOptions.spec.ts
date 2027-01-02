@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { card, expectApart, panel, waitForBuildings } from './panel';
+import { card, edgesOf, expectApart, panel, waitForBuildings } from './panel';
 import { drawRarely } from './sharing';
 
 test.beforeEach(({ page }) => drawRarely(page));
@@ -9,9 +9,11 @@ const button = (page: Page, name: string) =>
   toolbar(page).getByRole('button', { name });
 const locateButton = (page: Page) => button(page, '¿Dónde estoy?');
 const menuButton = (page: Page) => button(page, 'Opciones del mapa');
-const labelsToggle = (page: Page) => button(page, 'Etiquetas');
-const lightModeToggle = (page: Page) => button(page, 'Modo ligero');
-const resetButton = (page: Page) => button(page, 'Restablecer cámara');
+const toggle = (page: Page, name: string) =>
+  toolbar(page).getByRole('switch', { name });
+const labelsToggle = (page: Page) => toggle(page, 'Nombres de edificios');
+const lightModeToggle = (page: Page) => toggle(page, 'Modo ligero');
+const resetButton = (page: Page) => button(page, 'Ver todo el campus');
 
 test('the options stay in a menu, except for the own location', async ({
   page,
@@ -28,9 +30,11 @@ test('the options stay in a menu, except for the own location', async ({
   await expect(lightModeToggle(page)).toBeVisible();
   await expect(resetButton(page)).toBeVisible();
 
-  await expect(labelsToggle(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(lightModeToggle(page)).not.toBeChecked();
+  await expect(labelsToggle(page)).toBeChecked();
   await labelsToggle(page).click();
-  await expect(labelsToggle(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect(labelsToggle(page)).not.toBeChecked();
+  await expect(page.locator('.campus-label-pill:visible')).toHaveCount(0);
 });
 
 test('the menu closes', async ({ page }) => {
@@ -51,12 +55,27 @@ test('the menu closes', async ({ page }) => {
   });
   await test.step('after touching the map', () =>
     closesAfter(() => page.mouse.click(700, 300)));
-  await test.step('after resetting the camera', () =>
+  await test.step('after asking for the whole campus', () =>
     closesAfter(() => resetButton(page).click()));
 });
 
+/** The controls, and the credit below them. */
+async function expectAtBottomRight(page: Page): Promise<void> {
+  const { width, height } = page.viewportSize()!;
+  const controls = await edgesOf(toolbar(page));
+  const credit = await edgesOf(page.getByRole('contentinfo'));
+  for (const { right } of [controls, credit]) {
+    expect(right).toBeGreaterThan(width - 20);
+    expect(right).toBeLessThanOrEqual(width);
+  }
+  expect(credit.top).toBeGreaterThanOrEqual(controls.bottom);
+  expect(credit.bottom).toBeGreaterThan(height - 20);
+  expect(credit.bottom).toBeLessThanOrEqual(height);
+}
+
 for (const [name, viewport] of Object.entries({
   'a small phone on its side': { width: 667, height: 375 },
+  'a screen a little wider than a phone': { width: 569, height: 400 },
   'a phone on its side': { width: 844, height: 390 },
   'a desktop': { width: 1280, height: 720 },
 })) {
@@ -69,6 +88,7 @@ for (const [name, viewport] of Object.entries({
       await waitForBuildings(page);
       await expectApart(toolbar(page), attribution);
       await expectApart(toolbar(page), panel(page));
+      await expectAtBottomRight(page);
 
       await page.goto('/?building=b-42');
       await expect(card(page)).toBeVisible();
@@ -82,7 +102,7 @@ for (const [name, viewport] of Object.entries({
         .getByRole('link', { name: 'OpenStreetMap' })
         .click({ trial: true });
       await attribution
-        .getByRole('link', { name: 'Aviso de privacidad' })
+        .getByRole('link', { name: 'Privacidad' })
         .click({ trial: true });
     });
   });

@@ -1,6 +1,7 @@
 import type { SceneSettings } from '../types/campus';
 import { el } from './dom';
 import { createIcon } from './icon';
+import { createSwitch } from './switch';
 
 export interface SettingsToolbarOptions {
   initialSettings: SceneSettings;
@@ -9,33 +10,25 @@ export interface SettingsToolbarOptions {
   onToggleOwnLocation: () => void;
 }
 
-interface ToggleDescriptor {
-  key: keyof SceneSettings;
-  label: string;
-  title: string;
-}
-
-const TOGGLES: ToggleDescriptor[] = [
-  {
-    key: 'showLabels',
-    label: 'Etiquetas',
-    title: 'Mostrar u ocultar nombres de edificios',
-  },
-  {
-    key: 'lowPower',
-    label: 'Modo ligero',
-    title: 'Reducir resolución y carga gráfica',
-  },
+const TOGGLES: { key: keyof SceneSettings; label: string }[] = [
+  { key: 'showLabels', label: 'Nombres de edificios' },
+  { key: 'lowPower', label: 'Modo ligero' },
 ];
 
-function createToolbarButton(
+function createMapButton(
   content: (Node | string)[],
   title: string,
-  onclick: () => void
+  onclick: () => void,
+  className = ''
 ): HTMLButtonElement {
   return el(
     'button',
-    { type: 'button', className: 'chip-btn toolbar-btn', title, onclick },
+    {
+      type: 'button',
+      className: `button-quiet border-2 border-outline bg-surface shadow-sm aria-pressed:bg-accent-default aria-pressed:text-on-accent ${className}`,
+      title,
+      onclick,
+    },
     ...content
   );
 }
@@ -44,27 +37,28 @@ export class SettingsToolbar {
   private readonly root: HTMLElement;
   private readonly options: SettingsToolbarOptions;
   private settings: SceneSettings;
-  private buttons = new Map<keyof SceneSettings, HTMLButtonElement>();
   private readonly locateButton: HTMLButtonElement;
   private readonly menuButton: HTMLButtonElement;
   private readonly menu = el('div', {
     id: 'map-options',
-    className: 'map-options',
+    className:
+      'map-options panel absolute right-0 bottom-[calc(100%+8px)] flex w-[250px] flex-col gap-1 px-4 py-2 font-body text-body-sm text-primary',
   });
 
   constructor(root: HTMLElement, options: SettingsToolbarOptions) {
     this.root = root;
     this.options = options;
     this.settings = { ...options.initialSettings };
-    this.locateButton = createToolbarButton(
+    this.locateButton = createMapButton(
       [createIcon('ownLocation'), '¿Dónde estoy?'],
       'Ver tu ubicación en el mapa',
       options.onToggleOwnLocation
     );
-    this.menuButton = createToolbarButton(
+    this.menuButton = createMapButton(
       [createIcon('options')],
       'Opciones del mapa',
-      () => this.setMenuOpen(!this.isMenuOpen())
+      () => this.setMenuOpen(!this.isMenuOpen()),
+      'w-control-md px-0'
     );
     this.menuButton.setAttribute('aria-label', 'Opciones del mapa');
     this.menuButton.setAttribute('aria-controls', this.menu.id);
@@ -75,16 +69,15 @@ export class SettingsToolbar {
   }
 
   setLocating(active: boolean): void {
-    this.locateButton.classList.toggle('active', active);
     this.locateButton.setAttribute('aria-pressed', String(active));
   }
 
   private isMenuOpen(): boolean {
-    return this.menu.classList.contains('is-open');
+    return !this.menu.classList.contains('hidden');
   }
 
   private setMenuOpen(open: boolean): void {
-    this.menu.classList.toggle('is-open', open);
+    this.menu.classList.toggle('hidden', !open);
     this.menuButton.setAttribute('aria-expanded', String(open));
   }
 
@@ -104,43 +97,41 @@ export class SettingsToolbar {
   }
 
   private render(): void {
-    const bar = el('div', { className: 'glass-panel settings-toolbar' });
+    const bar = el(
+      'div',
+      { className: 'relative flex gap-2' },
+      this.locateButton,
+      this.menuButton,
+      this.menu
+    );
     bar.setAttribute('role', 'toolbar');
     bar.setAttribute('aria-label', 'Ajustes de visualización 3D');
-    bar.append(this.locateButton, this.menuButton, this.menu);
 
-    for (const { key, label, title } of TOGGLES) {
-      const btn = createToolbarButton([label], title, () => {
-        this.settings = { ...this.settings, [key]: !this.settings[key] };
-        this.syncButtons();
+    for (const { key, label } of TOGGLES) {
+      const { row, input } = createSwitch(label, (isOn) => {
+        this.settings = { ...this.settings, [key]: isOn };
         this.options.onChange({ ...this.settings });
       });
-      this.buttons.set(key, btn);
-      this.menu.append(btn);
+      input.checked = this.settings[key];
+      this.menu.append(row);
     }
 
     this.menu.append(
-      el('div', { className: 'toolbar-divider' }),
-      createToolbarButton(
-        ['Restablecer cámara'],
-        'Restablecer vista inicial de la cámara',
-        () => {
-          this.setMenuOpen(false);
-          this.menuButton.focus();
-          this.options.onResetCamera();
-        }
+      el(
+        'button',
+        {
+          type: 'button',
+          className: 'button-link text-left',
+          onclick: () => {
+            this.setMenuOpen(false);
+            this.menuButton.focus();
+            this.options.onResetCamera();
+          },
+        },
+        'Ver todo el campus'
       )
     );
 
     this.root.replaceChildren(bar);
-    this.syncButtons();
-  }
-
-  private syncButtons(): void {
-    for (const [key, btn] of this.buttons.entries()) {
-      const active = this.settings[key];
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    }
   }
 }

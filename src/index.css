@@ -379,6 +379,30 @@ body.night-ui {
   @apply m-0 font-heading text-heading-lg text-balance wrap-anywhere outline-none;
 }
 
+/* A name that floats over the map */
+@utility campus-label-pill {
+  @apply pointer-events-none flex items-center gap-1 rounded-full border-[1.5px] border-outline bg-surface px-2 py-[2px] font-heading text-label-sm font-semibold whitespace-nowrap text-primary;
+
+  &.is-highlighted {
+    @apply z-5 border-action bg-highlight text-on-highlight;
+  }
+
+  &.is-selected {
+    @apply z-6 border-action bg-accent-default text-on-accent;
+  }
+
+  /* The pin is white, and a reflection would cut it */
+  &.is-destination {
+    --icon-fill-destination: var(--text-on-destination);
+    --icon-fill-paper: var(--bg-destination);
+    @apply z-6 border-(--text-on-destination) bg-destination px-3 py-1 text-label-md font-semibold text-on-destination [&_.shine]:hidden;
+  }
+
+  &.is-me {
+    @apply bg-self-default text-on-self;
+  }
+}
+
 @layer base {
   body {
     background-color: var(--bg-default);

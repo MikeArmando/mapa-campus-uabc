@@ -177,10 +177,10 @@ export function createSceneMaterials(maxAnisotropy: number) {
       // One flat color, so the category color does not tint it
       destination: toon({
         map,
-        color: '#3b82ff',
+        color: '#3f97d6',
         gradientMap: toon4,
-        emissive: '#1f6bff',
-        emissiveIntensity: 0.55,
+        emissive: '#2f6fa8',
+        emissiveIntensity: 0.35,
         ...BEHIND_INK_LINES,
       }),
       highlighted: create('#ffcf33', 0.12),
@@ -234,7 +234,7 @@ export function createSceneMaterials(maxAnisotropy: number) {
     ),
     inkHullMat: track(createHullMaterial(INK_HEX, 0.001, 0.7)),
     selectedHullMat: track(createHullMaterial('#ff2e4d', 0.0048, 5)),
-    destinationHullMat: track(createHullMaterial('#2f7dff', 0.0075, 8)),
+    destinationHullMat: track(createHullMaterial('#2f6fa8', 0.0075, 8)),
     highlightedHullMat: track(createHullMaterial('#ffe11a', 0.0036, 4)),
     // Softer ink lets surrounding buildings recede behind the campus
     contextEdgeMat: track(

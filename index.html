@@ -2,10 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="format-detection" content="telephone=no" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Mapa Campus UABC</title>
@@ -22,9 +19,6 @@
 
     <!-- Tarjetas de las personas que están dentro de un edificio -->
     <div id="building-people-root"></div>
-
-    <!-- Viñeta suave estilo papel de cuento -->
-    <div id="storybook-vignette"></div>
 
     <!-- The messages go below the sharing banner -->
     <div class="top-stack">
@@ -143,28 +137,31 @@
       </aside>
 
       <!-- Map controls. On a phone they move with the panel -->
-      <div id="settings-toolbar-root" class="bottom-toolbar-slot"></div>
-    </div>
-
-    <!-- Insignia superior derecha (coordenadas / vista) -->
-    <div class="top-right-badge">
-      <div id="coords-badge" class="glass-panel coords-pill">
-        Ensenada, B.C. · Haz clic en un edificio para ver detalles
-      </div>
+      <div
+        id="settings-toolbar-root"
+        class="bottom-toolbar-slot pointer-events-auto"
+      ></div>
     </div>
 
     <!-- Atribución de OpenStreetMap y aviso de privacidad -->
-    <footer class="osm-attribution glass-panel">
-      Datos base ©
+    <footer
+      class="osm-attribution rounded-sm bg-surface px-2 py-[2px] font-body text-label-sm leading-[20px] font-normal text-secondary"
+    >
+      ©
       <a
+        class="text-link text-inherit"
         href="https://www.openstreetmap.org/copyright"
         target="_blank"
         rel="noopener noreferrer"
         >OpenStreetMap</a
       >
-      contributors ·
-      <a href="/privacidad.html" target="_blank" rel="noopener"
-        >Aviso de privacidad</a
+      ·
+      <a
+        class="text-link text-inherit"
+        href="/privacidad.html"
+        target="_blank"
+        rel="noopener"
+        >Privacidad</a
       >
     </footer>
 

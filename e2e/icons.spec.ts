@@ -32,11 +32,11 @@ test('the actions of the map have drawn icons and keep their names', async ({
     await expectDrawnIcon(toolbar.getByRole('button').nth(0), locate);
     await expectDrawnIcon(toolbar.getByRole('button').nth(1), options);
     await toolbar.getByRole('button', { name: options }).click();
-    await expect(page.locator('#map-options').getByRole('button')).toHaveText([
-      'Etiquetas',
-      'Modo ligero',
-      'Restablecer cámara',
-    ]);
+    const menu = page.locator('#map-options');
+    await expect(menu).toHaveText(
+      'Nombres de edificiosModo ligeroVer todo el campus'
+    );
+    await expect(menu.locator('svg')).toHaveCount(0);
   });
 
   await test.step('in the search and the card of a building', async () => {
@@ -100,7 +100,7 @@ test('the notes have drawn icons', async ({ browser, page, request }) => {
     .locator('.building-people-list')
     .getByRole('button', { name: 'Leer nota de Cimarrón anónimo' });
   const summary = page.getByRole('button', { name: 'Tú y 1 más' });
-  await expect(summary.locator('.note-bubble svg')).toBeVisible();
+  await expect(summary.locator('.note-bubble')).toBeVisible();
   await summary.click();
   await expectDrawnIcon(row, 'Leer nota de Cimarrón anónimo');
 

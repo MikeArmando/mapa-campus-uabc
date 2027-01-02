@@ -116,7 +116,7 @@ test('a visitor without a session can open the privacy notice', async ({
   const opened = page.waitForEvent('popup');
   await page
     .getByRole('contentinfo')
-    .getByRole('link', { name: 'Aviso de privacidad' })
+    .getByRole('link', { name: 'Privacidad' })
     .click();
   await expect(
     (await opened).getByRole('heading', {

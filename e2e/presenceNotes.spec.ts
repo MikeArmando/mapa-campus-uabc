@@ -54,6 +54,25 @@ async function tapFigureBelow(label: Locator): Promise<void> {
   await label.page().mouse.click(box.x + box.width / 2, box.y + box.height + 6);
 }
 
+/** The touch area can be taller than the button. */
+async function expectTouchHeight(
+  button: Locator,
+  height: number
+): Promise<void> {
+  const touched = await button.evaluate((element, distance) => {
+    const { left, top, height } = element.getBoundingClientRect();
+    return [-1, 1].every((side) =>
+      element.contains(
+        document.elementFromPoint(
+          left + 8,
+          top + height / 2 + side * (distance / 2 - 1)
+        )
+      )
+    );
+  }, height);
+  expect(touched).toBe(true);
+}
+
 test('a person reads and reports the note of another figure', async ({
   browser,
 }) => {
@@ -97,7 +116,7 @@ test('a person reads and reports the note of another figure', async ({
   await expect(author.getByRole('button', { name: 'Leer nota' })).toBeVisible();
 });
 
-test('the note bubbles over a figure and a building stay visible', async ({
+test('the note clouds over a figure and a building stay visible', async ({
   browser,
 }) => {
   const outside = await share(browser, 'ana@uabc.edu.mx', PLAZA);
@@ -108,12 +127,12 @@ test('the note bubbles over a figure and a building stay visible', async ({
   }
 
   const reader = await shareAsReader(browser, SOUTH);
-  const bubbles = reader.locator('.note-bubble').filter({ visible: true });
-  await expect(bubbles).toHaveCount(2);
-  // Long enough to notice a bubble that comes and goes
+  const clouds = reader.locator('.note-bubble').filter({ visible: true });
+  await expect(clouds).toHaveCount(2);
+  // Long enough to notice a cloud that comes and goes
   for (let second = 0; second < 10; second++) {
     await reader.waitForTimeout(1000);
-    expect(await bubbles.count()).toBe(2);
+    expect(await clouds.count()).toBe(2);
   }
 });
 
@@ -129,11 +148,7 @@ test('an open note closes when its author stops sharing', async ({
     .context()
     .setGeolocation({ ...PLAZA, latitude: PLAZA.latitude + 0.00002 });
   const card = reader.locator('#person-card-root article');
-  await tapFigureBelow(
-    reader.locator('.presence-label:visible', {
-      has: reader.locator('.note-bubble'),
-    })
-  );
+  await tapFigureBelow(reader.locator('.presence-label .note-bubble'));
   await expect(card).toContainText('Hola');
 
   await stopButton(author).click();
@@ -169,7 +184,15 @@ test('the people in one building share a card that leads to every note', async (
   await eva.getByRole('switch', { name: 'Mostrar mi nombre' }).click();
 
   const reader = await shareAsReader(browser, SOUTH);
-  await reader.getByRole('button', { name: '<b>eva< y 1 más' }).click();
+  const summary = reader.getByRole('button', { name: '<b>eva< y 1 más' });
+  const clouds = reader.locator('.building-people .note-bubble');
+  await expect(clouds).toHaveCount(1);
+  await expectTouchHeight(summary, 44);
+  await summary.click();
+  await expect(clouds).toHaveCount(0);
+  await expect(
+    reader.getByRole('button', { name: /^Leer nota de/ }).locator('svg')
+  ).toHaveCount(2);
   const profile = reader.locator('#person-card-root article');
   await reader.getByRole('button', { name: 'Leer nota de <b>eva<' }).click();
   await expect(profile.getByRole('heading')).toHaveText('<b>eva<');

@@ -9,7 +9,6 @@ import '@fontsource/nunito/700.css';
 import '@fontsource/nunito/800.css';
 import './index.css';
 import './style.css';
-import { CAMPUS_CENTER } from './geo/georef';
 import { CampusScene, type CoveredEdges } from './scene/CampusScene';
 import {
   forgetSession,
@@ -432,11 +431,6 @@ async function bootstrap(): Promise<void> {
   const settingsRoot = requireElement<HTMLDivElement>('settings-toolbar-root');
   const toastBox = requireElement<HTMLDivElement>('toast-box');
 
-  const coordsBadge = requireElement<HTMLDivElement>('coords-badge');
-
-  const DEFAULT_COORDS_TEXT = `${CAMPUS_CENTER.lat.toFixed(4)}° N, ${Math.abs(CAMPUS_CENTER.lon).toFixed(4)}° O · Haz clic en un edificio para ver detalles`;
-  coordsBadge.textContent = DEFAULT_COORDS_TEXT;
-
   const panelRoot = requireElement<HTMLElement>('panel');
   const strip = requireElement<HTMLButtonElement>('navigation-strip');
   const stripText = requireElement<HTMLSpanElement>('navigation-strip-text');
@@ -489,9 +483,6 @@ async function bootstrap(): Promise<void> {
   const setSelected = (building: BuildingProperties | null): void => {
     selected = building;
     updateBuildingUrlParam(building ? building.id : null);
-    coordsBadge.textContent = building
-      ? `Seleccionado: ${building.shortName ?? building.name}`
-      : DEFAULT_COORDS_TEXT;
   };
 
   const updateStrip = (): void => {
