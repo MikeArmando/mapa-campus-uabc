@@ -10,7 +10,7 @@ Este mapa 3D interactivo ayuda a encontrar el edificio que se necesita y a llega
 
 ## Vista general
 
-![Vista general del campus en 3D, con sus edificios, calles y mar](docs/images/campus-overview.png)
+![Vista general del campus en 3D, con sus edificios, calles y mar, y personas simuladas](docs/images/campus-overview.png)
 
 ![Vista general del campus de noche, con las ventanas y los faroles encendidos, y personas simuladas](docs/images/campus-night.png)
 
@@ -18,21 +18,21 @@ Este mapa 3D interactivo ayuda a encontrar el edificio que se necesita y a llega
 
 ## Edificios y navegación
 
-| Ficha de un edificio                                                                                                                                 | Navegación                                                                                                                                                                                            |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ![Edificio E40 (DIB) seleccionado, con una ficha que muestra su categoría, sus servicios y el botón "Cómo llegar"](docs/images/building-details.png) | ![Mapa del campus con la Biblioteca Central resaltada en azul como destino, la figura de la persona que navega y un panel para centrar la vista o terminar la navegación](docs/images/directions.png) |
+| Ficha de un edificio                                                                                                                                 | Navegación                                                                                                                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Edificio E40 (DIB) seleccionado, con una ficha que muestra su categoría, sus servicios y el botón "Cómo llegar"](docs/images/building-details.png) | ![Mapa del campus con el edificio E40 (DIB) resaltado en azul como destino, la figura de la persona que navega y un panel para ver el destino, terminar la navegación o buscar otro edificio](docs/images/directions.png) |
 
 ---
 
 ## Personas en el mapa
 
-![Mapa del campus con el panel de Personas, la figura de la persona que comparte su ubicación con su nombre, personas simuladas y burbujas que indican quién tiene una nota](docs/images/presence.png)
+![Mapa del campus con el panel de Personas, la figura de la persona que comparte su ubicación con su nombre, personas simuladas y nubes que indican quién tiene una nota](docs/images/presence.png)
 
 ---
 
 ## En el teléfono
 
-<img src="docs/images/mobile.png" width="360" alt="Mapa del campus en la pantalla de un teléfono, con el aviso de que se comparte la ubicación, personas simuladas, el botón &quot;¿Dónde estoy?&quot; y el del menú de opciones">
+<img src="docs/images/mobile.png" width="360" alt="Mapa del campus en la pantalla de un teléfono, con la figura de la persona que comparte su ubicación, personas simuladas, el botón &quot;¿Dónde estoy?&quot;, el del menú de opciones y un panel con la búsqueda y los accesos directos">
 
 ---
 
