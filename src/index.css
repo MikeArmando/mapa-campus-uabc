@@ -1,8 +1,12 @@
 @layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
 @import 'tailwindcss/utilities.css' layer(utilities);
 
 :root {
+  --panel-width: 372px;
+  --top-stack-top: 40px;
+
   --neutral-0: #ffffff;
   --neutral-50: #fffaf0;
   --neutral-100: #f2ede5;
@@ -371,7 +375,7 @@ body.night-ui {
 @utility check {
   @apply m-0 grid size-icon-md shrink-0 cursor-pointer appearance-none place-items-center rounded-[6px] border-2 border-strong bg-input;
   @apply checked:border-action checked:bg-accent-default;
-  @apply checked:after:-mt-[3px] checked:after:h-3 checked:after:w-[6px] checked:after:rotate-45 checked:after:border-0 checked:after:border-r-[2.5px] checked:after:border-b-[2.5px] checked:after:border-solid checked:after:border-(--text-on-accent);
+  @apply checked:after:-mt-[3px] checked:after:box-content checked:after:h-3 checked:after:w-[6px] checked:after:rotate-45 checked:after:border-0 checked:after:border-r-[2.5px] checked:after:border-b-[2.5px] checked:after:border-solid checked:after:border-(--text-on-accent);
   @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
 }
 
@@ -404,10 +408,325 @@ body.night-ui {
 }
 
 @layer base {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
   body {
     background-color: var(--bg-default);
     color: var(--text-primary);
     font-size: var(--text-body-md);
     line-height: var(--text-body-md--line-height);
+    user-select: none;
+  }
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Icons */
+.icon {
+  flex: none;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* In a layer, so that a utility can change the size */
+@layer components {
+  .icon {
+    width: var(--spacing-icon-sm);
+    height: var(--spacing-icon-sm);
+  }
+}
+
+.control-icon {
+  stroke: currentColor;
+  stroke-width: 2.75;
+}
+
+.drawn-icon {
+  overflow: visible;
+}
+
+.drawn-icon .ink {
+  stroke: var(--icon-outline);
+  stroke-width: 2.4;
+}
+
+.drawn-icon .ink.line,
+.drawn-icon .air {
+  stroke: var(--icon-line);
+}
+
+.drawn-icon .shine {
+  stroke: var(--icon-fill-paper);
+  stroke-width: 2;
+}
+
+/* A faint border that only the night shows */
+.drawn-icon .halo * {
+  fill: none;
+  stroke: var(--icon-halo);
+  stroke-width: 4.6;
+}
+
+.drawn-icon .halo .wide {
+  stroke-width: 9.4;
+}
+
+.drawn-icon .halo .shine,
+.drawn-icon .halo .core {
+  display: none;
+}
+
+/* At night only the strokes remain, except on an active button */
+body.night-ui .drawn-icon .open {
+  --icon-fill-paper: transparent;
+}
+
+body.night-ui [aria-pressed='true'] > .drawn-icon .open {
+  --icon-fill-paper: var(--neutral-0);
+  stroke: var(--icon-outline);
+}
+
+/* The 3D map */
+#canvas-container {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+/* Over the style that the map controls give to the canvas */
+body.is-page-zoomed #canvas-container,
+body.is-page-zoomed #canvas-container canvas {
+  touch-action: pinch-zoom !important;
+}
+
+body.is-page-zoomed #building-people-root * {
+  touch-action: pan-y pinch-zoom;
+}
+
+#canvas-container:active {
+  cursor: grabbing;
+}
+
+/* What floats over the map: the labels and the cards of people */
+#labels-container,
+#building-people-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 4;
+}
+
+.custom-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(98, 86, 115, 0.32);
+  border-radius: 999px;
+}
+
+.ui-sidebar {
+  position: fixed;
+  top: var(--spacing-4);
+  left: var(--spacing-4);
+  z-index: 20;
+  width: var(--panel-width);
+  max-height: calc(100% - 2 * var(--spacing-4));
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  pointer-events: none;
+}
+
+.google-sign-in {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #747775;
+  border-radius: 4px;
+  font:
+    500 14px/20px 'Google Sans',
+    Roboto,
+    Arial,
+    sans-serif;
+  color: #1f1f1f;
+  background: #ffffff;
+  text-decoration: none;
+}
+
+.google-sign-in:hover {
+  background: #f7f8f8;
+}
+
+/* Over the credit, which is 24 px tall */
+.bottom-toolbar-slot {
+  position: fixed;
+  right: var(--spacing-4);
+  bottom: calc(var(--spacing-3) + 24px + var(--spacing-2));
+}
+
+/* In the middle of the map that the panel leaves free */
+.top-stack {
+  position: fixed;
+  top: var(--spacing-4);
+  left: calc(var(--panel-width) + 2 * var(--spacing-4));
+  right: var(--spacing-4);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-2);
+  pointer-events: none;
+}
+
+.presence-banner-slot {
+  max-width: 100%;
+}
+
+/* The panel already shows the state and the button to stop */
+body:has(#panel[data-current='people']) .presence-banner-slot,
+.presence-banner-slot:empty {
+  display: none;
+}
+
+.osm-attribution {
+  position: fixed;
+  right: var(--spacing-4);
+  bottom: var(--spacing-3);
+  z-index: 15;
+}
+
+.fade-in-up {
+  animation: fadeInUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* The map controls reach the panel, which ends above them */
+@media (max-width: 640px) and (max-height: 500px) {
+  .ui-sidebar {
+    max-height: calc(100% - 112px);
+  }
+}
+
+/* On a phone the panel is at the bottom, near the thumb */
+@media (max-width: 568px), (max-width: 768px) and (min-height: 501px) {
+  .ui-sidebar {
+    inset: 0;
+    width: auto;
+    max-height: none;
+    justify-content: flex-end;
+    gap: var(--spacing-3);
+  }
+
+  .ui-sidebar > .panel {
+    max-height: 62%;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-width: 2px 0 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+
+  .ui-sidebar > .panel.is-searching {
+    height: calc(100% - var(--spacing-6));
+    max-height: none;
+  }
+
+  body:has(.sharing-pill) .ui-sidebar > .panel.is-searching {
+    height: calc(100% - var(--top-stack-top) - 56px);
+  }
+
+  .is-searching ~ .bottom-toolbar-slot,
+  body:has(.is-searching) .osm-attribution {
+    display: none;
+  }
+
+  .bottom-toolbar-slot {
+    position: static;
+    order: -1;
+    align-self: flex-end;
+    margin-right: var(--spacing-3);
+  }
+
+  /* The open menu can reach the sharing banner */
+  .ui-sidebar:has(.map-options:not(.hidden)) {
+    z-index: 31;
+  }
+
+  /* Fits above the tallest panel and the controls */
+  .map-options {
+    max-height: calc(38dvh - 68px);
+    overflow-y: auto;
+  }
+
+  .osm-attribution {
+    inset: var(--spacing-2) auto auto var(--spacing-2);
+    max-width: calc(100vw - 2 * var(--spacing-2));
+  }
+
+  .top-stack {
+    top: var(--top-stack-top);
+    left: var(--spacing-3);
+    right: var(--spacing-3);
+  }
+}
+
+/* The three options fit on the smallest phone */
+@media (max-width: 568px) and (max-height: 600px) {
+  .map-options {
+    gap: 0;
+    padding-block: var(--spacing-1);
+  }
+}
+
+/* A small phone on its side has little height above the panel */
+@media (max-width: 568px) and (max-height: 500px) and (orientation: landscape) {
+  .map-options {
+    bottom: calc(100% + 4px);
+    flex-direction: row;
+    gap: var(--spacing-4);
+    width: max-content;
+    max-height: none;
+    padding-block: 0;
+    max-width: calc(100vw - 2 * var(--spacing-3));
+    white-space: nowrap;
+  }
+
+  .map-options > * {
+    flex: none;
+    width: auto;
+  }
+
+  .top-stack {
+    /* Ends before the map controls */
+    right: 240px;
+    align-items: flex-start;
   }
 }
