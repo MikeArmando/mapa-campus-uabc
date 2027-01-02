@@ -7,6 +7,7 @@ import {
   expectApart,
   guide,
   panel,
+  searchField,
   selectedLabel,
   showAllButton,
   startNavigation,
@@ -14,7 +15,7 @@ import {
   waitForStillView,
   type Edges,
 } from './panel';
-import { drawRarely, startSharing } from './sharing';
+import { drawRarely, openPresence, startSharing, stopButton } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
 const PHONE = { width: 390, height: 844 };
@@ -87,6 +88,55 @@ function showMessage(page: Page): Promise<Edges & { isCovered: boolean }> {
     });
 }
 
+test('the message after stopping leaves the search field free', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await drawRarely(page);
+  await page.goto('/');
+  await startSharing(page);
+  await page.getByRole('button', { name: 'Cerrar Personas' }).click();
+  await searchField(page).click();
+  const [messageBottom, fieldTop] = await stopButton(page).evaluate(
+    (button: HTMLElement) => {
+      button.click();
+      const box = document.querySelector<HTMLElement>('#toast-box')!;
+      for (const animation of box.getAnimations()) animation.finish();
+      const field = document.querySelector('input[type="search"]')!;
+      return [
+        box.getBoundingClientRect().bottom,
+        field.getBoundingClientRect().top,
+      ];
+    }
+  );
+  expect(messageBottom).toBeGreaterThan(0);
+  expect(fieldTop).toBeGreaterThanOrEqual(messageBottom);
+
+  await expect(page.locator('#toast-box')).toBeHidden();
+  expect((await edgesOf(searchField(page))).top).toBe(fieldTop);
+});
+
+test('a message below the sharing banner leaves the search field free', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await drawRarely(page);
+  await page.goto('/');
+  await startSharing(page);
+  let fail = async (): Promise<void> => {};
+  await page.route('**/data/campus.geojson', (route) => {
+    fail = () => route.abort();
+  });
+  const isRequested = page.waitForRequest('**/data/campus.geojson');
+  await page.reload({ waitUntil: 'commit' });
+  await isRequested;
+  await searchField(page).click();
+  await expect(stopButton(page)).toBeVisible();
+  await fail();
+  await expect(page.locator('#toast-box')).toBeVisible();
+  await expectApart(page.locator('#toast-box'), searchField(page));
+});
+
 async function expectOptionsInReach(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Opciones del mapa' }).click();
   const options = page.locator('#map-options');
@@ -129,6 +179,31 @@ for (const [name, viewport] of Object.entries({
           menu.scrollHeight - menu.clientHeight,
         ]);
       expect(hidden).toEqual([0, 0]);
+    });
+
+    test('the loading error stays free while sharing', async ({ page }) => {
+      await drawRarely(page);
+      await page.goto('/');
+      await startSharing(page);
+      await page.route('**/data/campus.geojson', (route) => route.abort());
+      await page.reload();
+      const error = page.getByText('No se pudieron cargar los edificios.');
+      await expect(error).toBeVisible();
+      await expect(stopButton(page)).toBeVisible();
+      await expectApart(error, page.locator('#presence-banner-root'));
+      await openPresence(page);
+      await expectApart(error, controls(page));
+    });
+
+    test('the map controls leave the loading error free', async ({ page }) => {
+      await drawRarely(page);
+      await page.route('**/data/campus.geojson', (route) => route.abort());
+      await page.goto('/');
+      const error = page.getByText('No se pudieron cargar los edificios.');
+      await expect(error).toBeVisible();
+      await openPresence(page);
+      await expectApart(error, controls(page));
+      await expectApart(error, credit(page));
     });
   });
 }

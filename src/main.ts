@@ -71,6 +71,8 @@ const SIGN_IN_ERRORS: Partial<Record<SignInResult, string>> = {
   failed: 'Inténtalo de nuevo.',
 };
 
+const LOADING_ERROR = 'No se pudieron cargar los edificios. Recarga la página.';
+
 /** Reads the result that the server left in the address, and removes it. */
 function takeSignInResult(): SignInResult | null {
   const url = new URL(window.location.href);
@@ -428,6 +430,7 @@ async function bootstrap(): Promise<void> {
   );
   const searchRoot = requireElement<HTMLDivElement>('search-panel-root');
   const settingsRoot = requireElement<HTMLDivElement>('settings-toolbar-root');
+  const topStack = requireElement<HTMLDivElement>('top-stack');
   const toastBox = requireElement<HTMLDivElement>('toast-box');
 
   const panelRoot = requireElement<HTMLElement>('panel');
@@ -465,11 +468,22 @@ async function bootstrap(): Promise<void> {
     '(max-width: 568px), (max-width: 768px) and (min-height: 501px)'
   );
 
+  let messagesBottom = 0;
+  const keepSearchBelowMessages = (): void => {
+    const isSearching = panelRoot.classList.contains('is-searching');
+    const { height, bottom } = topStack.getBoundingClientRect();
+    if (!isSearching) messagesBottom = 0;
+    else if (height) messagesBottom = Math.max(messagesBottom, bottom);
+    panelRoot.style.setProperty('--messages-bottom', `${messagesBottom}px`);
+  };
+  new ResizeObserver(keepSearchBelowMessages).observe(topStack);
+
   const updateSearching = (): void => {
     panelRoot.classList.toggle(
       'is-searching',
       panel.current === 'search' && searchPanel.isListOpen
     );
+    keepSearchBelowMessages();
   };
 
   const getCoveredEdges = (): CoveredEdges => {
@@ -724,6 +738,7 @@ async function bootstrap(): Promise<void> {
   });
 
   // Cargar los datos del mapa
+  const loadingText = requireElement('map-loading');
   try {
     const response = await fetch('/data/campus.geojson');
     if (!response.ok) {
@@ -750,11 +765,18 @@ async function bootstrap(): Promise<void> {
         showToast(`Edificio "${initialBuildingId}" no encontrado en el mapa.`);
       }
     }
+    loadingText.remove();
   } catch (err) {
     console.error('Error al cargar campus.geojson:', err);
     guidance.restoreDestination(null);
-    showToast('No se pudieron cargar los datos de /data/campus.geojson.');
+    loadingText.textContent = LOADING_ERROR;
+    const isTextCovered =
+      phoneLayout.matches && panelRoot.classList.contains('is-searching');
+    if (isTextCovered) showToast(LOADING_ERROR);
   }
 }
 
-void bootstrap();
+bootstrap().catch((err: unknown) => {
+  console.error(err);
+  requireElement('map-loading').textContent = 'No se pudo mostrar el mapa.';
+});

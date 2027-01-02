@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { waitForBuildings } from './panel';
+import { searchField, waitForBuildings } from './panel';
 import { drawRarely } from './sharing';
 
 const visibleNames = (page: Page): Promise<string[]> =>
@@ -32,11 +32,73 @@ test('the names that fit do not depend on when their font loads', async ({
   await expect.poll(() => visibleNames(page)).toEqual(expected);
 });
 
+const loading = (page: Page) => page.getByText('Cargando el mapa…');
+const loadingFailed = (page: Page) =>
+  page.getByText('No se pudieron cargar los edificios. Recarga la página.');
+
+test('the map says that it is loading until the buildings appear', async ({
+  page,
+}) => {
+  await drawRarely(page);
+  let release = (): void => undefined;
+  const isReleased = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/data/campus.geojson', async (route) => {
+    await isReleased;
+    await route.continue();
+  });
+  await page.goto('/');
+  await expect(loading(page)).toBeVisible();
+
+  release();
+  await waitForBuildings(page);
+  await expect(loading(page)).toHaveCount(0);
+});
+
+test('the map says so if the buildings fail to load', async ({ page }) => {
+  await drawRarely(page);
+  await page.route('**/data/campus.geojson', (route) => route.abort());
+  await page.goto('/');
+  await expect(loadingFailed(page)).toBeVisible();
+  await expect(loading(page)).toHaveCount(0);
+});
+
+test('the map says so if the browser cannot draw it', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.goto('/');
+  await expect(
+    page.getByText('No se pudo mostrar el mapa.', { exact: true })
+  ).toBeVisible();
+  await expect(loading(page)).toHaveCount(0);
+});
+
 test.describe('on a phone', () => {
   test.use({
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,
+  });
+
+  test('a person who searches is told that the buildings failed to load', async ({
+    page,
+  }) => {
+    await drawRarely(page);
+    let fail = async (): Promise<void> => {};
+    await page.route('**/data/campus.geojson', (route) => {
+      fail = () => route.abort();
+    });
+    const isRequested = page.waitForRequest('**/data/campus.geojson');
+    await page.goto('/');
+    await isRequested;
+    await searchField(page).click();
+    await expect(
+      page.getByRole('button', { name: 'Volver al mapa' })
+    ).toBeVisible();
+    await fail();
+    await expect(page.locator('#toast-box')).toHaveText(
+      'No se pudieron cargar los edificios. Recarga la página.'
+    );
   });
 
   test('a pinch zooms the map, or the page outside the map', async ({

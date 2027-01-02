@@ -516,11 +516,18 @@ export class PresenceControls {
         {
           type: 'button',
           className: 'text-link ml-2 min-h-control-md shrink-0 text-label-md',
-          onclick: () => this.options.onStopSharing(),
+          onclick: () => this.stopFromBanner(),
         },
         'Detener'
       )
     );
+  }
+
+  private stopFromBanner(): void {
+    this.options.onStopSharing();
+    if (this.feedback?.kind === 'stopped') {
+      this.options.onNotify(this.feedback.message);
+    }
   }
 
   private renderBanner(status: Status | null): void {

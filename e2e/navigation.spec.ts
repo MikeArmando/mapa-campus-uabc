@@ -161,7 +161,7 @@ test('the navigation continues after a reload in which the buildings fail to loa
 
   await page.route('**/data/campus.geojson', (route) => route.abort());
   await page.reload();
-  await expect(toast(page)).toContainText('No se pudieron cargar');
+  await expect(page.getByText('No se pudieron cargar')).toBeVisible();
   await page.unroute('**/data/campus.geojson');
   await page.reload();
   await expect(guide(page)).toContainText('Vas hacia E45');
@@ -175,7 +175,7 @@ test('"¿Dónde estoy?" hides the person if the buildings fail to load', async (
   await startNavigation(page, 'E45');
   await page.route('**/data/campus.geojson', (route) => route.abort());
   await page.reload();
-  await expect(toast(page)).toContainText('No se pudieron cargar');
+  await expect(page.getByText('No se pudieron cargar')).toBeVisible();
   await expect(ownFigure(page)).toBeVisible();
   await locateButton(page).click();
   await expect(ownFigure(page)).toBeHidden();

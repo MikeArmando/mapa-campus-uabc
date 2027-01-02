@@ -44,6 +44,40 @@ test('one state and one button to stop are always visible while sharing', async 
   await expect(stop).toHaveCount(0);
 });
 
+test('stopping from the map confirms it with a message', async ({ page }) => {
+  await startSharing(page);
+  await page.getByRole('button', { name: 'Cerrar Personas' }).click();
+  await stopButton(page).click();
+
+  await expect(page.locator('#toast-box')).toHaveText(
+    'Dejaste de compartir tu ubicación.'
+  );
+  await expect(page.locator('#toast-box')).toBeVisible();
+});
+
+test('nothing in the interface moves if the person asked for less motion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    for (const type of ['transitionrun', 'animationstart']) {
+      document.addEventListener(type, ({ target }) => {
+        const moved = document.documentElement.dataset.moved ?? '';
+        const { id, className } = target as HTMLElement;
+        document.documentElement.dataset.moved = `${moved}${type} ${id || className}\n`;
+      });
+    }
+  });
+  await startSharing(page);
+  await page.getByRole('switch', { name: 'Mostrar mi nombre' }).click();
+  await page.getByRole('button', { name: 'Cerrar Personas' }).click();
+  await stopButton(page).click();
+  await expect(page.locator('#toast-box')).toBeVisible();
+
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  await expect(page.locator('html')).not.toHaveAttribute('data-moved');
+});
+
 test('withdrawing the consent stops sharing', async ({ page }) => {
   await startSharing(page);
   await expect(stopButton(page)).toBeVisible();
