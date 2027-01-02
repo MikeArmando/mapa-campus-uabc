@@ -295,6 +295,7 @@ export class CampusScene {
     dom.addEventListener('pointermove', this.handlePointerMove);
     window.addEventListener('resize', this.handleResize);
     window.visualViewport?.addEventListener('resize', this.handlePageZoom);
+    this.handlePageZoom();
 
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => this.handleResize());
@@ -314,11 +315,9 @@ export class CampusScene {
    * A pinch zooms the map. On a page that is already zoomed it zooms the page,
    * because the map can cover the whole screen and leave no other way back.
    */
-  private handlePageZoom = (): void => {
+  private readonly handlePageZoom = (): void => {
     const isZoomed = (window.visualViewport?.scale ?? 1) > 1.01;
-    for (const element of [this.container, this.renderer.domElement]) {
-      element.style.touchAction = isZoomed ? 'pinch-zoom' : 'none';
-    }
+    document.body.classList.toggle('is-page-zoomed', isZoomed);
   };
 
   private getMapSize(): { width: number; height: number } {

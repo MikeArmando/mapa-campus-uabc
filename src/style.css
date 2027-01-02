@@ -111,6 +111,16 @@ body.night-ui [aria-pressed='true'] > .drawn-icon .open {
   cursor: grab;
 }
 
+/* Over the style that the map controls give to the canvas */
+body.is-page-zoomed #canvas-container,
+body.is-page-zoomed #canvas-container canvas {
+  touch-action: pinch-zoom !important;
+}
+
+body.is-page-zoomed #building-people-root * {
+  touch-action: pan-y pinch-zoom;
+}
+
 #canvas-container:active {
   cursor: grabbing;
 }
