@@ -300,7 +300,7 @@ body:has(#panel[data-current='people']) .presence-banner-slot,
 
   /* Fits above the tallest panel and the controls */
   .map-options {
-    max-height: calc(38dvh - 76px);
+    max-height: calc(38dvh - 68px);
     overflow-y: auto;
   }
 
@@ -313,6 +313,14 @@ body:has(#panel[data-current='people']) .presence-banner-slot,
     top: var(--top-stack-top);
     left: var(--spacing-3);
     right: var(--spacing-3);
+  }
+}
+
+/* The three options fit on the smallest phone */
+@media (max-width: 568px) and (max-height: 600px) {
+  .map-options {
+    gap: 0;
+    padding-block: var(--spacing-1);
   }
 }
 

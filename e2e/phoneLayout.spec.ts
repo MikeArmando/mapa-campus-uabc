@@ -113,6 +113,28 @@ async function expectOptionsInReach(page: Page): Promise<void> {
 
 for (const [name, viewport] of Object.entries({
   'a small phone': SMALL_PHONE,
+  'a narrow phone on its side': { width: 568, height: 320 },
+})) {
+  test.describe(`on ${name}`, () => {
+    test.use({ viewport });
+
+    test('the options fit without scrolling', async ({ page }) => {
+      await drawRarely(page);
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Opciones del mapa' }).click();
+      const hidden = await page
+        .locator('#map-options')
+        .evaluate((menu) => [
+          menu.scrollWidth - menu.clientWidth,
+          menu.scrollHeight - menu.clientHeight,
+        ]);
+      expect(hidden).toEqual([0, 0]);
+    });
+  });
+}
+
+for (const [name, viewport] of Object.entries({
+  'a small phone': SMALL_PHONE,
   'a phone': PHONE,
   'a wide phone': { width: 768, height: 501 },
   'a narrow phone on its side': { width: 568, height: 320 },
@@ -219,16 +241,6 @@ test.describe('on a small phone with little height', () => {
 
 test.describe('on a narrow phone on its side', () => {
   test.use({ viewport: { width: 568, height: 320 } });
-
-  test('the options fit without scrolling', async ({ page }) => {
-    await drawRarely(page);
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Opciones del mapa' }).click();
-    const hiddenWidth = await page
-      .locator('#map-options')
-      .evaluate((menu) => menu.scrollWidth - menu.clientWidth);
-    expect(hiddenWidth).toBe(0);
-  });
 
   test('a banner with a problem does not cover the controls', async ({
     page,
