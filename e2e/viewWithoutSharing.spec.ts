@@ -21,9 +21,9 @@ test.beforeEach(async ({ browser, request }) => {
   await drawRarely(author);
   await author.goto('/');
   await startSharing(author);
-  await author.getByRole('checkbox', { name: /Mostrar mi nombre/ }).click();
+  await author.getByRole('switch', { name: 'Mostrar mi nombre' }).click();
   await expect(author.locator('#presence-panel-root')).toContainText(
-    'Compartiendo con tu nombre'
+    'Con tu nombre'
   );
 });
 
@@ -52,6 +52,9 @@ for (const [place, geolocation] of [
     for (const page of [viewer, author]) {
       await expect(peopleButton(page)).toHaveText('Personas · 1');
     }
+    await expect(viewer.locator('#presence-panel-root')).toContainText(
+      '1 comparte su ubicación'
+    );
 
     await viewer.getByRole('button', { name: 'Salir' }).click();
     await expect(seenAna(viewer)).toBeHidden();

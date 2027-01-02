@@ -1,7 +1,7 @@
 import type { BuildingProperties } from '../types/campus';
+import { createBackStep } from './backStep';
 import { el } from './dom';
-import { createIcon, type IconName } from './icon';
-import { createIconButton } from './iconButton';
+import { createPoint } from './point';
 
 export interface NavigationNoticeOptions {
   onBack: () => void;
@@ -9,17 +9,6 @@ export interface NavigationNoticeOptions {
 }
 
 const TITLE_ID = 'navigation-notice-title';
-
-function createPoint(icon: IconName, text: string): HTMLLIElement {
-  return el(
-    'li',
-    {
-      className: 'flex gap-3 [&>svg]:mt-[2px] [&>svg]:size-icon-md',
-    },
-    createIcon(icon),
-    el('span', { className: 'min-w-0' }, text)
-  );
-}
 
 /** Explains the navigation and asks to accept it before using the location. */
 export class NavigationNotice {
@@ -36,18 +25,8 @@ export class NavigationNotice {
     root: HTMLElement,
     { onBack, onAccept }: NavigationNoticeOptions
   ) {
-    const section = el(
-      'section',
-      {
-        className:
-          'flex min-h-0 flex-col gap-4 p-4 font-body text-body-md short:gap-2 short:py-3 short:text-body-sm',
-      },
-      el(
-        'header',
-        { className: 'flex shrink-0 items-start gap-2' },
-        createIconButton('back', 'Volver al edificio', onBack, '-ml-2'),
-        el('div', { className: 'min-w-0 flex-1 pt-[6px]' }, this.title)
-      ),
+    const step = createBackStep(
+      { title: this.title, backLabel: 'Volver al edificio', onBack },
       el(
         'div',
         { className: 'custom-scroll min-h-0 overflow-y-auto' },
@@ -68,9 +47,8 @@ export class NavigationNotice {
         'Aceptar y navegar'
       )
     );
-    section.setAttribute('aria-labelledby', TITLE_ID);
     this.setSharing(false);
-    root.replaceChildren(section);
+    root.replaceChildren(step);
   }
 
   show({ name }: BuildingProperties): void {

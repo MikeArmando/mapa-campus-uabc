@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { searchField } from './panel';
-import { drawRarely, startSharing } from './sharing';
+import { panel, searchField } from './panel';
+import { drawRarely, signIn, startSharing, stopButton } from './sharing';
 
 test.use({
   permissions: ['geolocation'],
@@ -11,16 +11,16 @@ test.use({
 test.beforeEach(async ({ page }) => {
   await drawRarely(page);
   await page.goto('/');
-  await startSharing(page);
 });
 
 test('one state and one button to stop are always visible while sharing', async ({
   page,
 }) => {
+  await startSharing(page);
   const state = page
-    .getByText('Compartiendo sin nombre (±8 m)')
+    .getByText('Compartes tu ubicación', { exact: true })
     .filter({ visible: true });
-  const stop = page.getByRole('button', { name: 'Detener' });
+  const stop = stopButton(page);
   const expectOneOfEach = async (): Promise<void> => {
     await expect(state).toHaveCount(1);
     await expect(stop).toHaveCount(1);
@@ -45,15 +45,49 @@ test('one state and one button to stop are always visible while sharing', async 
 });
 
 test('withdrawing the consent stops sharing', async ({ page }) => {
-  await expect(page.getByRole('button', { name: 'Detener' })).toBeVisible();
-  await page.getByRole('button', { name: 'Consentimiento' }).click();
-  await page.getByRole('button', { name: 'Revocar' }).click();
+  await startSharing(page);
+  await expect(stopButton(page)).toBeVisible();
+  const revoke = page.getByRole('button', { name: 'Revocar permiso' });
+  await revoke.click();
 
   await expect(
     page.getByText('Dejaste de compartir tu ubicación.')
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Compartir ubicación' }).click();
+  await expect(stopButton(page)).toBeHidden();
+  await expect(revoke).toBeHidden();
+  await page.getByRole('button', { name: 'Compartir mi ubicación' }).click();
   await expect(
     page.getByRole('checkbox', { name: /acepto compartir/ })
   ).not.toBeChecked();
+});
+
+test('the name is shown from the start only if the person chose it in the consent', async ({
+  page,
+}) => {
+  await signIn(page);
+  const share = page.getByRole('button', { name: 'Compartir mi ubicación' });
+  const showName = page.getByRole('switch', { name: 'Mostrar mi nombre' });
+  await share.click();
+  await expect(showName).not.toBeChecked();
+  await showName.check();
+  await page.getByRole('checkbox', { name: /acepto compartir/ }).check();
+  await page.getByRole('button', { name: 'Aceptar y compartir' }).click();
+
+  await expect(panel(page)).toContainText('Con tu nombre, ±8 m');
+  await expect(showName).toBeChecked();
+
+  await stopButton(page).click();
+  await share.click();
+  await expect(panel(page)).toContainText('Sin tu nombre, ±8 m');
+  await expect(showName).not.toBeChecked();
+});
+
+test('a touch on the map keeps the consent open', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('button', { name: 'Compartir mi ubicación' }).click();
+  const consent = page.getByRole('checkbox', { name: /acepto compartir/ });
+  await consent.check();
+  await page.mouse.click(20, 120);
+  await expect(consent).toBeChecked();
+  await expect(consent).toBeVisible();
 });

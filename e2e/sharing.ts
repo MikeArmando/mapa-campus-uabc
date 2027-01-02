@@ -1,4 +1,8 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+
+/** In the step "Personas" or in the banner, which are never visible at once. */
+export const stopButton = (page: Page): Locator =>
+  page.getByRole('button', { name: /^(Dejar de compartir|Detener)$/ });
 
 export async function openPresence(page: Page): Promise<void> {
   await page.getByRole('button', { name: /^Personas/ }).click();
@@ -29,7 +33,7 @@ export async function signIn(
 
 export async function startSharing(page: Page, email?: string): Promise<void> {
   await signIn(page, email);
-  await page.getByRole('button', { name: 'Compartir ubicación' }).click();
+  await page.getByRole('button', { name: 'Compartir mi ubicación' }).click();
   await page.getByRole('checkbox', { name: /acepto compartir/ }).check();
   await page.getByRole('button', { name: 'Aceptar y compartir' }).click();
 }

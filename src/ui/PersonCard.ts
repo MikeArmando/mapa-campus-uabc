@@ -1,6 +1,7 @@
 import { ANONYMOUS_LABEL, personLabel, type Person } from '../scene/person';
 import { el, renderKeepingFocus } from './dom';
 import { createIcon } from './icon';
+import { createIconButton } from './iconButton';
 
 export interface PersonCardOptions {
   /** Null once the person is no longer on the map. */
@@ -20,19 +21,19 @@ export class PersonCard {
   private content = '';
 
   // Updated in place: replacing them would drop the keyboard focus
-  private readonly title = el('h2', { tabIndex: -1 });
-  private readonly closeButton = el(
-    'button',
-    {
-      type: 'button',
-      className: 'icon-btn',
-      onclick: () => this.options.onClose(),
-    },
-    createIcon('close')
+  private readonly title = el('h2', {
+    className: 'step-title',
+    tabIndex: -1,
+  });
+  private readonly closeButton = createIconButton(
+    'close',
+    'Cerrar perfil',
+    () => this.options.onClose(),
+    '-mr-2'
   );
   private readonly reportButton = el(
     'button',
-    { type: 'button', className: 'report-note' },
+    { type: 'button', className: 'button-quiet' },
     createIcon('report'),
     'Reportar nota'
   );
@@ -40,7 +41,6 @@ export class PersonCard {
   constructor(root: HTMLElement, options: PersonCardOptions) {
     this.root = root;
     this.options = options;
-    this.closeButton.setAttribute('aria-label', 'Cerrar perfil');
   }
 
   open(look: number): void {
@@ -65,27 +65,56 @@ export class PersonCard {
     const content = JSON.stringify(person);
     if (content === this.content) return;
     this.content = content;
-    const hadFocus = this.root.contains(document.activeElement);
-    renderKeepingFocus(this.root, () => this.createCard(person));
     // The button to report goes away with the note
-    if (hadFocus && !this.root.contains(document.activeElement)) {
-      this.title.focus({ preventScroll: true });
-    }
+    renderKeepingFocus(this.root, () => this.createCard(person), this.title);
   }
 
   private createCard(person: Person): HTMLElement {
     const { note, isMe } = person;
-    const label = personLabel(person);
-    this.title.className = `brand-font building-card-title${label ? '' : ' is-anonymous'}`;
-    this.title.textContent = label || ANONYMOUS_LABEL;
+    this.title.textContent = personLabel(person) || ANONYMOUS_LABEL;
     const card = el(
       'article',
-      { className: 'building-card person-card' },
-      ...(note ? [el('p', { className: 'note-text' }, note.text)] : []),
-      el('img', { src: this.options.portraitOf(person), alt: '' }),
-      this.title,
-      this.closeButton
+      {
+        className:
+          'custom-scroll flex min-h-0 flex-col gap-4 overflow-y-auto p-4 font-body text-body-md [&>*]:shrink-0',
+      },
+      el(
+        'header',
+        { className: 'flex items-start gap-2' },
+        el('img', {
+          src: this.options.portraitOf(person),
+          alt: '',
+          className:
+            'size-[64px] shrink-0 rounded-full border-2 border-outline bg-default',
+        }),
+        el(
+          'div',
+          { className: 'min-w-0 flex-1 pt-[6px]' },
+          this.title,
+          ...(note
+            ? []
+            : [
+                el(
+                  'p',
+                  { className: 'm-0 mt-[2px] text-body-sm text-secondary' },
+                  'Sin nota'
+                ),
+              ])
+        ),
+        this.closeButton
+      )
     );
+    if (note) {
+      card.append(
+        el(
+          'blockquote',
+          {
+            className: 'm-0 rounded-md bg-bubble px-4 py-3 wrap-anywhere',
+          },
+          note.text
+        )
+      );
+    }
     if (note && !isMe) {
       this.reportButton.onclick = () => this.options.onReport(note.id);
       card.append(this.reportButton);

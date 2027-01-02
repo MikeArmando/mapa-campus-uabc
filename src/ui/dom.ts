@@ -11,17 +11,20 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 
 /**
  * Replaces the content of `root` and returns the focus to its element if it
- * stays. `render` runs here because moving that element drops the focus.
+ * stays, or to `fallback` if it goes away. `render` runs here because moving
+ * that element drops the focus.
  */
 export function renderKeepingFocus(
   root: HTMLElement,
-  render: () => HTMLElement
+  render: () => HTMLElement,
+  fallback: HTMLElement
 ): void {
   const focused = document.activeElement;
+  const hadFocus = root.contains(focused);
   root.replaceChildren(render());
-  if (focused instanceof HTMLElement && root.contains(focused)) {
-    focused.focus({ preventScroll: true });
-  }
+  if (!hadFocus || !(focused instanceof HTMLElement)) return;
+  const target = root.contains(focused) ? focused : fallback;
+  target.focus({ preventScroll: true });
 }
 
 export function prefersReducedMotion(): boolean {

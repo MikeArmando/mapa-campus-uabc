@@ -1,6 +1,7 @@
-import { openDialog } from './dialog';
+import { createBackStep } from './backStep';
 import { el } from './dom';
 
+const TITLE_ID = 'privacy-notice-title';
 const PRIVACY_NOTICE_URL = '/privacidad.html';
 
 const { VITE_PRIVACY_NAME, VITE_PRIVACY_ADDRESS, VITE_PRIVACY_EMAIL } =
@@ -18,38 +19,46 @@ const SIMPLIFIED_NOTICE = [
 export function createPrivacyNoticeLink(text: string): HTMLElement {
   return el(
     'a',
-    { href: PRIVACY_NOTICE_URL, target: '_blank', rel: 'noopener' },
+    {
+      href: PRIVACY_NOTICE_URL,
+      target: '_blank',
+      rel: 'noopener',
+      className: 'text-link',
+    },
     text
   );
 }
 
-function createPrivacyNotice(): HTMLElement {
-  return el(
-    'div',
-    { className: 'privacy-notice' },
-    ...SIMPLIFIED_NOTICE.map((text) => el('p', {}, text)),
-    createPrivacyNoticeLink('Aviso de privacidad integral')
-  );
-}
-
 /** Shows the notice to read it, without asking for consent. */
-export function openPrivacyNotice(root: HTMLElement): void {
-  const dialog = openDialog(
-    root,
-    'Aviso de privacidad',
-    createPrivacyNotice(),
+export function renderPrivacyNotice(
+  root: HTMLElement,
+  onBack: () => void
+): void {
+  const step = createBackStep(
+    {
+      title: el(
+        'h2',
+        { id: TITLE_ID, className: 'step-title', tabIndex: -1 },
+        'Aviso de privacidad'
+      ),
+      backLabel: 'Volver a Personas',
+      onBack,
+    },
     el(
       'div',
-      { className: 'building-actions' },
+      {
+        className:
+          'custom-scroll -mx-4 -mb-4 flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pb-4 select-text',
+      },
+      ...SIMPLIFIED_NOTICE.map((text) =>
+        el('p', { className: 'm-0 text-pretty wrap-anywhere' }, text)
+      ),
       el(
-        'button',
-        {
-          type: 'button',
-          className: 'btn-secondary',
-          onclick: () => dialog.close(),
-        },
-        'Cerrar'
+        'p',
+        { className: 'm-0' },
+        createPrivacyNoticeLink('Aviso de privacidad integral')
       )
     )
   );
+  root.replaceChildren(step);
 }

@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { chooseBuilding, notice, peopleButton } from './panel';
-import { drawRarely, openPresence, startSharing } from './sharing';
+import { drawRarely, openPresence, startSharing, stopButton } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/u;
@@ -106,19 +106,19 @@ test('the notes have drawn icons', async ({ browser, page, request }) => {
 
   await row.click();
   const profile = page.locator('#person-card-root');
-  await expectDrawnIcon(profile.locator('.icon-btn'), 'Cerrar perfil');
+  await expectDrawnIcon(profile.getByRole('button').first(), 'Cerrar perfil');
   await expectDrawnIcon(
     profile.getByRole('button', { name: 'Reportar nota' }),
     'Reportar nota'
   );
   await expect(page.locator('body')).not.toHaveText(EMOJI);
 
-  await page.getByRole('button', { name: 'Detener' }).click();
+  await stopButton(page).click();
   await profile.getByRole('button', { name: 'Cerrar perfil' }).click();
   await openPresence(page);
   await expectDrawnIcon(
-    page.getByRole('button', { name: 'Compartir ubicación' }),
-    'Compartir ubicación'
+    page.getByRole('button', { name: 'Compartir mi ubicación' }),
+    'Compartir mi ubicación'
   );
   await context.close();
 });

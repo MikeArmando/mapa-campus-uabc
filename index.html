@@ -26,7 +26,7 @@
     <!-- Viñeta suave estilo papel de cuento -->
     <div id="storybook-vignette"></div>
 
-    <!-- On a phone the messages go below the sharing banner -->
+    <!-- The messages go below the sharing banner -->
     <div class="top-stack">
       <!-- Sharing status while the Personas step is hidden -->
       <div
@@ -38,7 +38,7 @@
       <!-- Notificaciones toast -->
       <div
         id="toast-box"
-        class="hidden glass-panel toast-box fade-in-up"
+        class="hidden fade-in-up pointer-events-auto max-w-full panel rounded-md px-4 py-2 font-body text-label-md wrap-anywhere text-primary shadow-sm"
         role="status"
         aria-live="polite"
       ></div>
@@ -117,35 +117,23 @@
         ></div>
 
         <section
+          id="presence-panel-root"
           data-step="people"
-          class="hidden flex min-h-0 flex-col"
+          class="hidden flex min-h-0 flex-col font-body text-body-md short:text-body-sm"
           aria-labelledby="people-title"
-        >
-          <header
-            class="flex shrink-0 items-center justify-between gap-2 px-4 pt-4"
-          >
-            <h2
-              id="people-title"
-              tabindex="-1"
-              class="m-0 font-heading text-heading-sm outline-none"
-            >
-              Personas
-            </h2>
-            <button
-              id="btn-close-people"
-              type="button"
-              class="icon-btn"
-              title="Cerrar"
-              aria-label="Cerrar Personas"
-            >
-              <span data-icon="close"></span>
-            </button>
-          </header>
-          <div
-            id="presence-panel-root"
-            class="custom-scroll min-h-0 overflow-y-auto p-4 pt-3"
-          ></div>
-        </section>
+        ></section>
+
+        <div
+          id="consent-root"
+          data-step="consent"
+          class="hidden flex min-h-0 flex-col"
+        ></div>
+
+        <div
+          id="privacy-notice-root"
+          data-step="privacy"
+          class="hidden flex min-h-0 flex-col"
+        ></div>
 
         <div
           id="person-card-root"
@@ -179,9 +167,6 @@
         >Aviso de privacidad</a
       >
     </footer>
-
-    <!-- Dialogs: the consent and the privacy notice -->
-    <div id="modal-root"></div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

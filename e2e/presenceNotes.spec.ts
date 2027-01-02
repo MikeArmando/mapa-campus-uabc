@@ -5,7 +5,7 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test';
-import { drawRarely, startSharing } from './sharing';
+import { drawRarely, startSharing, stopButton } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
 const PLAZA = { latitude: 31.8643, longitude: -116.6675, accuracy: 8 };
@@ -136,21 +136,21 @@ test('an open note closes when its author stops sharing', async ({
   );
   await expect(card).toContainText('Hola');
 
-  await author.getByRole('button', { name: 'Detener' }).click();
+  await stopButton(author).click();
   await expect(card).toBeHidden();
 });
 
-test('a person without a note has a profile with only their name', async ({
+test('a person without a note has a profile that says so', async ({
   browser,
 }) => {
   const author = await share(browser, 'ana@uabc.edu.mx', LIBRARY);
-  await author.getByRole('checkbox', { name: /Mostrar mi nombre/ }).click();
+  await author.getByRole('switch', { name: 'Mostrar mi nombre' }).click();
 
   const reader = await shareAsReader(browser, SOUTH);
   await reader.getByRole('button', { name: 'Ver a ana' }).click();
   const profile = reader.locator('#person-card-root article');
   await expect(profile.getByRole('heading')).toHaveText('ana');
-  await expect(profile).not.toContainText('nota');
+  await expect(profile).toContainText('Sin nota');
   await expect(profile.getByRole('button', { name: /Reportar/ })).toBeHidden();
 });
 
@@ -166,7 +166,7 @@ test('the people in one building share a card that leads to every note', async (
     await page.getByLabel('Tu nota').fill(note);
     await page.getByRole('button', { name: 'Publicar nota' }).click();
   }
-  await eva.getByRole('checkbox', { name: /Mostrar mi nombre/ }).click();
+  await eva.getByRole('switch', { name: 'Mostrar mi nombre' }).click();
 
   const reader = await shareAsReader(browser, SOUTH);
   await reader.getByRole('button', { name: '<b>eva< y 1 más' }).click();

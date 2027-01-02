@@ -6,10 +6,11 @@ const EMAIL = 'ana@uabc.edu.mx';
 
 test.beforeEach(({ page }) => drawRarely(page));
 
-/** The panel tells about the connection only while there is a problem. */
+/** The panel counts the people only while there is a connection. */
 async function expectConnected(page: Page): Promise<void> {
   const panel = page.locator('#presence-panel-root');
   await expect(panel).toContainText('Sesión de ana');
+  await expect(panel).toContainText(/\d+ comparten? su ubicación/);
   await expect(panel.getByRole('status')).toBeEmpty();
 }
 
@@ -91,7 +92,7 @@ test('a person whose session expired is asked to sign in when sharing', async ({
   await page.routeWebSocket('**/ws', () => {});
   await page.goto('/');
   await openPresence(page);
-  await page.getByRole('button', { name: 'Compartir ubicación' }).click();
+  await page.getByRole('button', { name: 'Compartir mi ubicación' }).click();
   await page.getByRole('checkbox', { name: /acepto compartir/ }).check();
 
   await page.clock.setFixedTime(expiresAt);

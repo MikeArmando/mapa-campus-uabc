@@ -33,11 +33,13 @@ import type {
   SignInResult,
 } from './types/campus';
 import { BuildingCard } from './ui/BuildingCard';
+import { ConsentStep } from './ui/ConsentStep';
 import { createIcon, type IconName } from './ui/icon';
 import { NavigationNotice } from './ui/NavigationNotice';
 import { NavigationPanel } from './ui/NavigationPanel';
 import { PersonCard } from './ui/PersonCard';
 import { PresenceControls } from './ui/PresenceControls';
+import { renderPrivacyNotice } from './ui/privacyNotice';
 import { SearchPanel } from './ui/SearchPanel';
 import { SettingsToolbar } from './ui/SettingsToolbar';
 import { StepPanel, type ShowStepOptions, type Step } from './ui/StepPanel';
@@ -67,9 +69,12 @@ function isTextField(target: EventTarget | null): boolean {
   );
 }
 
+/** The last ones go back to the first one. */
+const PEOPLE_STEPS: Step[] = ['people', 'consent', 'privacy'];
+
 const SIGN_IN_ERRORS: Partial<Record<SignInResult, string>> = {
   account: INSTITUTIONAL_ACCOUNT_REQUIRED,
-  failed: 'No se pudo iniciar sesión. Inténtalo de nuevo.',
+  failed: 'Inténtalo de nuevo.',
 };
 
 /** Reads the result that the server left in the address, and removes it. */
@@ -257,16 +262,16 @@ interface PresenceHandle {
 
 function setupPresence(
   scene: CampusScene,
-  closeProfile: () => void,
+  goToStart: () => void,
+  showStep: (step: Step) => void,
   showToast: (message: string) => void,
   isLocating: () => boolean,
   onSharingChange: (sharing: boolean) => void,
   savedSharing: SharingState | null,
   signInError?: string
 ): PresenceHandle {
-  const presenceRoot = requireElement<HTMLDivElement>('presence-panel-root');
+  const presenceRoot = requireElement<HTMLElement>('presence-panel-root');
   const bannerRoot = requireElement<HTMLDivElement>('presence-banner-root');
-  const modalRoot = requireElement<HTMLDivElement>('modal-root');
   const peopleText = requireElement<HTMLSpanElement>('btn-people-text');
 
   for (const el of document.querySelectorAll('[data-presence-ui]')) {
@@ -281,6 +286,7 @@ function setupPresence(
   const showPeopleCount = (count: number | null): void => {
     peopleText.textContent =
       count === null ? 'Personas' : `Personas · ${count}`;
+    presenceControls.setPeopleCount(count);
   };
 
   const expireSession = (): void => {
@@ -328,10 +334,31 @@ function setupPresence(
     },
   });
 
+  const showPeople = (): void => showStep('people');
+  const consent = new ConsentStep(
+    requireElement<HTMLDivElement>('consent-root'),
+    {
+      onBack: showPeople,
+      onAccept: (showName) => {
+        presenceControls.acceptConsent(showName);
+        showPeople();
+      },
+    }
+  );
+  renderPrivacyNotice(
+    requireElement<HTMLDivElement>('privacy-notice-root'),
+    showPeople
+  );
+
   presenceControls = new PresenceControls(presenceRoot, {
-    modalRoot,
     bannerRoot,
     signInError,
+    onClose: goToStart,
+    onAskConsent: (hasName) => {
+      consent.show(hasName);
+      showStep('consent');
+    },
+    onShowPrivacyNotice: () => showStep('privacy'),
     onStartSharing: () => {
       if (!getSession()) {
         expireSession();
@@ -373,7 +400,7 @@ function setupPresence(
   return {
     reportNote: (id) => {
       const sent = presenceClient.reportNote(id);
-      if (sent) closeProfile();
+      if (sent) goToStart();
       showToast(
         sent
           ? 'Nota reportada. Ya no la verás.'
@@ -525,11 +552,14 @@ async function bootstrap(): Promise<void> {
     showStep('notice');
   };
 
+  const isInPeople = (): boolean => PEOPLE_STEPS.includes(panel.current);
+
   const goBack = (): void => {
     const step = panel.current;
     if (step === 'navigation') return;
     if (step === 'search' && !searchPanel.isListOpen) return;
     if (step === 'notice') returnToCard();
+    else if (step !== 'people' && isInPeople()) showStep('people');
     else if (step === 'building' && cameFromResults) showResults();
     else goToStart();
   };
@@ -556,7 +586,7 @@ async function bootstrap(): Promise<void> {
       onSelectBuilding: (building) => {
         if (building) showBuilding(building);
         else if (panel.current === 'navigation') guidance.foldPanel();
-        else if (panel.current !== 'search' && panel.current !== 'people') {
+        else if (panel.current !== 'search' && !isInPeople()) {
           goToStart();
         }
       },
@@ -580,7 +610,7 @@ async function bootstrap(): Promise<void> {
     onLocatingChange: (active) => {
       settingsToolbar.setLocating(active);
       // Uncovers the map, where the person will appear
-      if (active && phoneLayout.matches && panel.current === 'people') {
+      if (active && phoneLayout.matches && isInPeople()) {
         goToStart({ keepFocusOutside: true });
       }
     },
@@ -657,13 +687,9 @@ async function bootstrap(): Promise<void> {
   requireElement('btn-people').addEventListener('click', () =>
     showStep('people')
   );
-  requireElement('btn-close-people').addEventListener('click', () =>
-    goToStart()
-  );
   // After the toolbar, whose menu closes first
   document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented) return;
-    if (document.querySelector('dialog[open]')) return;
     if (event.key === 'Escape') goBack();
     const hasModifier = event.ctrlKey || event.altKey || event.metaKey;
     if (event.key === '/' && !hasModifier && !isTextField(event.target)) {
@@ -681,6 +707,7 @@ async function bootstrap(): Promise<void> {
     presence = setupPresence(
       scene,
       goToStart,
+      showStep,
       showToast,
       guidance.isLocating,
       (sharing) => {

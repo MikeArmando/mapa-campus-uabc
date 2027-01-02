@@ -327,6 +327,12 @@ body.night-ui {
   --icon-halo: transparent;
   @apply flex min-h-control-md cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-action bg-brand-default px-4 py-2 font-body text-body-md font-semibold text-on-brand shadow-md transition-colors [&>svg]:size-icon-md;
   @apply hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:translate-y-[2px] active:shadow-none;
+  @apply disabled:translate-y-0 disabled:cursor-not-allowed disabled:border-default disabled:bg-subtle disabled:text-disabled disabled:shadow-none;
+}
+
+@utility button-stop {
+  @apply flex min-h-control-md cursor-pointer items-center justify-center rounded-md border-2 border-danger bg-transparent px-4 py-2 font-body text-body-md font-medium text-primary transition-colors;
+  @apply hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
 }
 
 @utility button-quiet {
@@ -342,6 +348,31 @@ body.night-ui {
 @utility button-link {
   @apply min-h-control-md w-full cursor-pointer rounded-sm border-0 bg-transparent p-0 font-body text-label-md text-accent underline-offset-[3px];
   @apply hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus;
+}
+
+/* A link inside a text, or a button that looks like one */
+@utility text-link {
+  @apply cursor-pointer rounded-sm border-0 bg-transparent p-0 font-body font-medium text-accent underline decoration-1 underline-offset-[3px];
+  @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
+}
+
+@utility text-field {
+  @apply rounded-md border-2 border-strong bg-input py-0 font-body text-body-md text-primary select-text placeholder:text-secondary placeholder:opacity-100;
+  @apply focus:border-focus focus:outline-2 focus:-outline-offset-1 focus:outline-focus;
+}
+
+@utility switch {
+  @apply relative m-0 h-[26px] w-control-md shrink-0 cursor-pointer appearance-none rounded-full border-2 border-strong bg-input transition-colors;
+  @apply after:absolute after:top-[3px] after:left-[3px] after:size-4 after:rounded-full after:bg-(--border-strong) after:transition-transform;
+  @apply checked:border-action checked:bg-accent-default checked:after:translate-x-[18px] checked:after:bg-(--text-on-accent);
+  @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
+}
+
+@utility check {
+  @apply m-0 grid size-icon-md shrink-0 cursor-pointer appearance-none place-items-center rounded-[6px] border-2 border-strong bg-input;
+  @apply checked:border-action checked:bg-accent-default;
+  @apply checked:after:-mt-[3px] checked:after:h-3 checked:after:w-[6px] checked:after:rotate-45 checked:after:border-0 checked:after:border-r-[2.5px] checked:after:border-b-[2.5px] checked:after:border-solid checked:after:border-(--text-on-accent);
+  @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
 }
 
 @utility step-title {
