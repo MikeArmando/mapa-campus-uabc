@@ -181,9 +181,7 @@ for (const [name, viewport] of Object.entries({
       expect(hidden).toEqual([0, 0]);
     });
 
-    test('the sharing banner leaves the loading error free', async ({
-      page,
-    }) => {
+    test('the loading error stays free while sharing', async ({ page }) => {
       await drawRarely(page);
       await page.goto('/');
       await startSharing(page);
@@ -193,6 +191,8 @@ for (const [name, viewport] of Object.entries({
       await expect(error).toBeVisible();
       await expect(stopButton(page)).toBeVisible();
       await expectApart(error, page.locator('#presence-banner-root'));
+      await openPresence(page);
+      await expectApart(error, controls(page));
     });
 
     test('the map controls leave the loading error free', async ({ page }) => {
