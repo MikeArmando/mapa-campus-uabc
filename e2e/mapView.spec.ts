@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { searchField, waitForBuildings } from './panel';
+import { searchField, waitForBuildings, waitForStillView } from './panel';
 import { drawRarely } from './sharing';
 
 const visibleNames = (page: Page): Promise<string[]> =>
@@ -30,6 +30,62 @@ test('the names that fit do not depend on when their font loads', async ({
   await expect.poll(() => visibleNames(page)).not.toHaveLength(0);
   loadFont();
   await expect.poll(() => visibleNames(page)).toEqual(expected);
+});
+
+/** Pixels with the color of the ground that have sea on all four sides. */
+async function groundOverSea(page: Page): Promise<number> {
+  const screenshot = (await page.screenshot()).toString('base64');
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const { width, height } = image;
+    const context = new OffscreenCanvas(width, height).getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, width, height).data;
+    // The blue roofs have less green
+    const isSea = (i: number): boolean => {
+      const [red, green, blue] = pixels.subarray(i * 4);
+      return red < 90 && green > 160 && blue > 190;
+    };
+    const reach = 12;
+    const sides = [1, -1, width, -width];
+    let count = 0;
+    for (let y = reach; y < height - reach; y++) {
+      for (let x = reach; x < width - reach; x++) {
+        const i = y * width + x;
+        const [red, , blue] = pixels.subarray(i * 4);
+        if (red < blue + 20) continue;
+        const isSurrounded = sides.every((side) => {
+          for (let n = 1; n <= reach; n++) if (isSea(i + side * n)) return true;
+          return false;
+        });
+        if (isSurrounded) count++;
+      }
+    }
+    return count;
+  }, screenshot);
+}
+
+test('the sea covers the ground when seen from far above', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 640 });
+  // By day, the sea and the ground have very different colors
+  await page.clock.setFixedTime('2027-01-02T20:00:00Z');
+  await drawRarely(page, 100);
+  await page.goto('/');
+  await waitForBuildings(page);
+  // The clouds can pass over the sea
+  await page.getByRole('button', { name: 'Opciones del mapa' }).click();
+  await page.getByRole('switch', { name: 'Modo ligero' }).click();
+
+  await page.mouse.move(600, 150);
+  for (let step = 0; step < 15; step++) await page.mouse.wheel(0, 500);
+  await page.mouse.down();
+  await page.mouse.move(600, 500, { steps: 4 });
+  await page.mouse.up();
+  await waitForStillView(page.getByText('Enología', { exact: true }));
+
+  expect(await groundOverSea(page)).toBe(0);
 });
 
 const loading = (page: Page) => page.getByText('Cargando el mapa…');
