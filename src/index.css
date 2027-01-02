@@ -662,7 +662,9 @@ body:has(#panel[data-current='people']) .presence-banner-slot,
     max-height: none;
   }
 
-  body:has(.sharing-pill) .ui-sidebar > .panel.is-searching {
+  body:has(.sharing-pill, #toast-box:not(.hidden))
+    .ui-sidebar
+    > .panel.is-searching {
     height: calc(100% - var(--top-stack-top) - 56px);
   }
 

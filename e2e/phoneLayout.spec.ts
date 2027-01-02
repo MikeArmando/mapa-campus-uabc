@@ -7,6 +7,7 @@ import {
   expectApart,
   guide,
   panel,
+  searchField,
   selectedLabel,
   showAllButton,
   startNavigation,
@@ -86,6 +87,31 @@ function showMessage(page: Page): Promise<Edges & { isCovered: boolean }> {
       return { left, right, top, bottom, isCovered };
     });
 }
+
+test('the message after stopping leaves the search field free', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await drawRarely(page);
+  await page.goto('/');
+  await startSharing(page);
+  await page.getByRole('button', { name: 'Cerrar Personas' }).click();
+  await searchField(page).click();
+  const [messageBottom, fieldTop] = await stopButton(page).evaluate(
+    (button: HTMLElement) => {
+      button.click();
+      const box = document.querySelector<HTMLElement>('#toast-box')!;
+      for (const animation of box.getAnimations()) animation.finish();
+      const field = document.querySelector('input[type="search"]')!;
+      return [
+        box.getBoundingClientRect().bottom,
+        field.getBoundingClientRect().top,
+      ];
+    }
+  );
+  expect(messageBottom).toBeGreaterThan(0);
+  expect(fieldTop).toBeGreaterThanOrEqual(messageBottom);
+});
 
 async function expectOptionsInReach(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Opciones del mapa' }).click();
