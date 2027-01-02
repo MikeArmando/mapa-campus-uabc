@@ -736,4 +736,12 @@ body:has(#panel[data-current='people']) .presence-banner-slot,
     right: 240px;
     align-items: flex-start;
   }
+
+  .map-loading {
+    top: var(--spacing-2);
+    right: var(--spacing-2);
+    bottom: auto;
+    left: calc(100% - 240px + var(--spacing-2));
+    padding-inline: 0;
+  }
 }
