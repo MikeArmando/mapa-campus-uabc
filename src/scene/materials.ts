@@ -68,16 +68,22 @@ export const CATEGORY_PALETTE: Record<BuildingCategory, CategoryStyleSpec> = {
 };
 
 /** Moves a surface in depth only; negative values draw it above its neighbors. */
-function depthOffset(units: number) {
+function depthOffset(units: number, slopeFactor = units) {
   return {
     polygonOffset: true,
-    polygonOffsetFactor: units,
+    polygonOffsetFactor: slopeFactor,
     polygonOffsetUnits: units,
   };
 }
 
 /** Pushes surfaces back so the ink lines on their edges stay whole. */
 const BEHIND_INK_LINES = depthOffset(1);
+
+/**
+ * From far away, the depth buffer cannot tell the ground from the sea just above
+ * it. With a slope factor of 1, the lip below covers the ground in a tilted view.
+ */
+const BEHIND_SEA = depthOffset(4, 0.25);
 
 /**
  * Creates a crisp 1D NearestFilter DataTexture for Three.js MeshToonMaterial cel-shading.
@@ -245,7 +251,10 @@ export function createSceneMaterials(maxAnisotropy: number) {
       })
     ),
 
-    sidewalkMat: toon({ map: track(createSidewalkTexture(maxAnisotropy)) }),
+    sidewalkMat: toon({
+      map: track(createSidewalkTexture(maxAnisotropy)),
+      ...BEHIND_SEA,
+    }),
     pathCreamMat: toon({
       map: track(createPathPaverTexture(maxAnisotropy)),
       ...depthOffset(-1),
