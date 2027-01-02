@@ -44,6 +44,17 @@ test('one state and one button to stop are always visible while sharing', async 
   await expect(stop).toHaveCount(0);
 });
 
+test('stopping from the map confirms it with a message', async ({ page }) => {
+  await startSharing(page);
+  await page.getByRole('button', { name: 'Cerrar Personas' }).click();
+  await stopButton(page).click();
+
+  await expect(page.locator('#toast-box')).toHaveText(
+    'Dejaste de compartir tu ubicación.'
+  );
+  await expect(page.locator('#toast-box')).toBeVisible();
+});
+
 test('withdrawing the consent stops sharing', async ({ page }) => {
   await startSharing(page);
   await expect(stopButton(page)).toBeVisible();
