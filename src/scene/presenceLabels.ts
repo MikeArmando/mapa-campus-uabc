@@ -15,7 +15,7 @@ interface Item {
   content: string;
 }
 
-/** The names and note bubbles over the figures. */
+/** The names and note clouds over the figures. */
 export class PresenceLabels {
   private readonly container: HTMLElement;
   private readonly items = new Map<number, Item>();
@@ -49,7 +49,9 @@ export class PresenceLabels {
     let item = this.items.get(look);
     if (!item) {
       item = {
-        element: el('div', { className: 'presence-label' }),
+        element: el('div', {
+          className: 'presence-label absolute top-0 left-0 z-7 pb-[6px]',
+        }),
         content: '',
       };
       this.items.set(look, item);
@@ -58,10 +60,23 @@ export class PresenceLabels {
     const content = JSON.stringify([name, isMe, hasNote]);
     if (content !== item.content) {
       item.content = content;
-      item.element.classList.toggle('is-me', isMe);
       item.element.replaceChildren(
-        ...(hasNote ? [createNoteBubble()] : []),
-        ...(name ? [el('div', { className: 'campus-label-pill' }, name)] : [])
+        ...(hasNote
+          ? [
+              createNoteBubble(
+                name ? 'bottom-[calc(100%+1px)]' : '-bottom-[3px]'
+              ),
+            ]
+          : []),
+        ...(name
+          ? [
+              el(
+                'div',
+                { className: `campus-label-pill ${isMe ? 'is-me' : ''}` },
+                name
+              ),
+            ]
+          : [])
       );
     }
     return item;

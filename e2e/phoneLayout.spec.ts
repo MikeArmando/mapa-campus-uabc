@@ -111,7 +111,9 @@ async function expectOptionsInReach(page: Page): Promise<void> {
     });
   });
   expect(isCovered).toBe(false);
-  for (const option of await options.getByRole('button').all()) {
+  const items = options.getByRole('switch').or(options.getByRole('button'));
+  await expect(items).toHaveCount(3);
+  for (const option of await items.all()) {
     await option.scrollIntoViewIfNeeded();
     // The scroll moves by whole pixels
     await expect(option).toBeInViewport({ ratio: 0.98 });
@@ -286,8 +288,8 @@ for (const [name, viewport] of Object.entries({
       await page.goto('/');
       const box = await edgesOf(panel(page));
       expect(box.right - box.left).toBe(372);
-      expect(box.left).toBeLessThan(20);
-      expect(box.top).toBeLessThan(20);
+      expect(box.left).toBe(16);
+      expect(box.top).toBe(16);
     });
 
     test('the chosen building is in the middle of the map that the panel leaves free', async ({

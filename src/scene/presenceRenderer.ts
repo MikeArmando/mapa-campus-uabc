@@ -58,7 +58,7 @@ export const DISTINCT_LOOKS = 90;
 
 /** Heights in figure units, above the feet. */
 const LABEL_HEIGHT = 2.65;
-/** How far above the head the name and the note bubble reach. */
+/** How far above the head the name and the note cloud reach. */
 const LABEL_REACH_PX = 50;
 const MIN_PICK_RADIUS_PX = 22;
 const SCARF_HEIGHT = 1.17;

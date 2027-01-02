@@ -36,6 +36,23 @@ export class CampusLabelManager {
 
   constructor(container: HTMLElement) {
     this.container = container;
+    document.fonts.addEventListener('loadingdone', this.measureAll);
+  }
+
+  /** Also after a font loads, because the names change their width. */
+  private readonly measureAll = (): void => this.measure(this.items);
+
+  /** A hidden label has no size, so all of them show while it reads them. */
+  private measure(items: LabelItem[]): void {
+    const displays = items.map(({ el }) => el.style.display);
+    for (const { el } of items) el.style.display = '';
+    for (const item of items) {
+      item.halfW = item.el.offsetWidth * 0.5;
+      item.halfH = item.el.offsetHeight * 0.5;
+    }
+    items.forEach(({ el }, i) => {
+      el.style.display = displays[i];
+    });
   }
 
   setBuildings(entries: Iterable<BuildingMeshEntry>): void {
@@ -43,30 +60,22 @@ export class CampusLabelManager {
 
     for (const entry of entries) {
       const el = document.createElement('div');
-      el.className = 'campus-label-pill';
+      el.className = 'campus-label-pill absolute top-0 left-0';
       el.textContent = labelText(entry);
-      el.style.left = '0px';
-      el.style.top = '0px';
       el.style.display = 'none';
       this.container.appendChild(el);
-
-      // Estimate or measure once upon insertion before frame updates
-      const rect = el.getBoundingClientRect();
-      const width =
-        rect.width > 0 ? rect.width : el.textContent.length * 6.8 + 18;
-      const height = rect.height > 0 ? rect.height : 22;
-
       this.items.push({
         id: entry.id,
         entry,
         el,
-        halfW: width * 0.5,
-        halfH: height * 0.5,
+        halfW: 0,
+        halfH: 0,
         hasKnownName: hasKnownName(entry),
       });
     }
 
     this.syncClasses();
+    this.measureAll();
   }
 
   setVisible(visible: boolean): void {
@@ -87,22 +96,15 @@ export class CampusLabelManager {
     const previousId = this.destinationId;
     this.destinationId = id;
     this.syncClasses();
-    for (const item of this.items) {
-      if (item.id === previousId || item.id === id) this.renderName(item);
+    const changed = this.items.filter(
+      (item) => item.id === previousId || item.id === id
+    );
+    // The destination has an icon and a larger text, so its size changes
+    for (const item of changed) {
+      const icon = item.id === id ? [createIcon('destination')] : [];
+      item.el.replaceChildren(...icon, labelText(item.entry));
     }
-  }
-
-  /** The destination has an icon and a larger text, so its size changes. */
-  private renderName(item: LabelItem): void {
-    const { el, entry } = item;
-    const icon =
-      item.id === this.destinationId ? [createIcon('destination')] : [];
-    el.replaceChildren(...icon, labelText(entry));
-    const { display } = el.style;
-    el.style.display = '';
-    item.halfW = el.offsetWidth * 0.5;
-    item.halfH = el.offsetHeight * 0.5;
-    el.style.display = display;
+    this.measure(changed);
   }
 
   setHighlightedIds(ids: Set<string> | null): void {
@@ -121,13 +123,6 @@ export class CampusLabelManager {
       item.el.classList.toggle('is-destination', isDestination);
       item.el.classList.toggle('is-selected', isSelected);
       item.el.classList.toggle('is-highlighted', isHighlighted);
-      if (isHighlighted) {
-        item.el.style.borderColor = '#ffd166';
-        item.el.style.boxShadow = '0 0 0 2px rgba(255, 209, 102, 0.45)';
-      } else {
-        item.el.style.borderColor = '';
-        item.el.style.boxShadow = '';
-      }
     }
   }
 
@@ -245,6 +240,7 @@ export class CampusLabelManager {
   }
 
   dispose(): void {
+    document.fonts.removeEventListener('loadingdone', this.measureAll);
     this.clear();
   }
 }
