@@ -315,7 +315,13 @@ body:has(#panel[data-current='people']) .presence-banner-slot,
     width: max-content;
     max-height: none;
     padding-block: 0;
+    max-width: calc(100vw - 2 * var(--spacing-3));
     white-space: nowrap;
+  }
+
+  .map-options > * {
+    flex: none;
+    width: auto;
   }
 
   .top-stack {

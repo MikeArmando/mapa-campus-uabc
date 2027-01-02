@@ -51,14 +51,19 @@ test.describe('on a phone', () => {
       type: 'touchStart' | 'touchMove' | 'touchEnd',
       touchPoints: { x: number; y: number; id: number }[]
     ) => devtools.send('Input.dispatchTouchEvent', { type, touchPoints });
-    /** Two fingers that separate along a horizontal line. */
-    const pinch = async (x: number, y: number) => {
+    /** Two fingers on a horizontal line, each one `gap` from the center. */
+    const pinch = async (
+      x: number,
+      y: number,
+      [from, to]: [number, number]
+    ) => {
       const fingers = (gap: number) => [
         { x: x - gap, y, id: 0 },
         { x: x + gap, y, id: 1 },
       ];
-      await touch('touchStart', fingers(40));
-      for (let gap = 50; gap <= 150; gap += 10) {
+      await touch('touchStart', fingers(from));
+      for (let step = 1; step <= 10; step++) {
+        const gap = from + ((to - from) * step) / 10;
         await touch('touchMove', fingers(gap));
       }
       await touch('touchEnd', []);
@@ -66,11 +71,15 @@ test.describe('on a phone', () => {
     const pageZoom = () => page.evaluate(() => visualViewport!.scale);
 
     const before = await visibleNames(page);
-    await pinch(195, 300);
+    await pinch(195, 300, [40, 140]);
     await expect.poll(() => visibleNames(page)).not.toEqual(before);
     expect(await pageZoom()).toBe(1);
 
-    await pinch(195, 800);
+    await pinch(195, 800, [40, 80]);
     await expect.poll(pageZoom).toBeGreaterThan(1);
+
+    // The page can be so large that only the map is on the screen
+    await pinch(195, 100, [140, 40]);
+    await expect.poll(pageZoom).toBe(1);
   });
 });

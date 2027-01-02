@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { card, expectApart, panel, waitForBuildings } from './panel';
+import { card, edgesOf, expectApart, panel, waitForBuildings } from './panel';
 import { drawRarely } from './sharing';
 
 test.beforeEach(({ page }) => drawRarely(page));
@@ -62,15 +62,15 @@ test('the menu closes', async ({ page }) => {
 /** The controls, and the credit below them. */
 async function expectAtBottomRight(page: Page): Promise<void> {
   const { width, height } = page.viewportSize()!;
-  const controls = (await toolbar(page).boundingBox())!;
-  const credit = (await page.getByRole('contentinfo').boundingBox())!;
-  for (const box of [controls, credit]) {
-    expect(box.x + box.width).toBeGreaterThan(width - 20);
-    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  const controls = await edgesOf(toolbar(page));
+  const credit = await edgesOf(page.getByRole('contentinfo'));
+  for (const { right } of [controls, credit]) {
+    expect(right).toBeGreaterThan(width - 20);
+    expect(right).toBeLessThanOrEqual(width);
   }
-  expect(credit.y).toBeGreaterThanOrEqual(controls.y + controls.height);
-  expect(credit.y + credit.height).toBeGreaterThan(height - 20);
-  expect(credit.y + credit.height).toBeLessThanOrEqual(height);
+  expect(credit.top).toBeGreaterThanOrEqual(controls.bottom);
+  expect(credit.bottom).toBeGreaterThan(height - 20);
+  expect(credit.bottom).toBeLessThanOrEqual(height);
 }
 
 for (const [name, viewport] of Object.entries({

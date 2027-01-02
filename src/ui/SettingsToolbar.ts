@@ -19,13 +19,13 @@ function createMapButton(
   content: (Node | string)[],
   title: string,
   onclick: () => void,
-  className: string
+  className = ''
 ): HTMLButtonElement {
   return el(
     'button',
     {
       type: 'button',
-      className: `flex h-control-md cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-outline bg-surface py-0 font-body text-label-md whitespace-nowrap text-primary shadow-sm transition-colors hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-pressed:bg-accent-default aria-pressed:text-on-accent [&>svg]:size-icon-md ${className}`,
+      className: `button-quiet border-2 border-outline bg-surface shadow-sm aria-pressed:bg-accent-default aria-pressed:text-on-accent ${className}`,
       title,
       onclick,
     },
@@ -52,8 +52,7 @@ export class SettingsToolbar {
     this.locateButton = createMapButton(
       [createIcon('ownLocation'), '¿Dónde estoy?'],
       'Ver tu ubicación en el mapa',
-      options.onToggleOwnLocation,
-      'px-4'
+      options.onToggleOwnLocation
     );
     this.menuButton = createMapButton(
       [createIcon('options')],
@@ -122,7 +121,7 @@ export class SettingsToolbar {
         'button',
         {
           type: 'button',
-          className: 'button-link shrink-0 text-left',
+          className: 'button-link text-left',
           onclick: () => {
             this.setMenuOpen(false);
             this.menuButton.focus();

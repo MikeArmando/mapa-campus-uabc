@@ -3,6 +3,7 @@ import {
   card,
   chooseBuilding,
   controls,
+  edgesOf,
   expectApart,
   guide,
   panel,
@@ -11,6 +12,7 @@ import {
   startNavigation,
   waitForBuildings,
   waitForStillView,
+  type Edges,
 } from './panel';
 import { drawRarely, startSharing } from './sharing';
 
@@ -22,18 +24,6 @@ const SIDEWAYS_PHONE = { width: 844, height: 390 };
 test.use({ permissions: ['geolocation'], geolocation: LIBRARY });
 
 const credit = (page: Page) => page.getByRole('contentinfo');
-
-interface Edges {
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-}
-
-async function edgesOf(locator: Locator): Promise<Edges> {
-  const { x, y, width, height } = (await locator.boundingBox())!;
-  return { left: x, right: x + width, top: y, bottom: y + height };
-}
 
 /** The label is over the roof, so it is a little above the building. */
 async function expectCentered(label: Locator, free: Edges): Promise<void> {
@@ -126,6 +116,7 @@ for (const [name, viewport] of Object.entries({
   'a phone': PHONE,
   'a wide phone': { width: 768, height: 501 },
   'a narrow phone on its side': { width: 568, height: 320 },
+  'a tiny phone on its side': { width: 480, height: 320 },
   'half of a phone screen': { width: 360, height: 400 },
 })) {
   test.describe(`on ${name}`, () => {
@@ -228,6 +219,16 @@ test.describe('on a small phone with little height', () => {
 
 test.describe('on a narrow phone on its side', () => {
   test.use({ viewport: { width: 568, height: 320 } });
+
+  test('the options fit without scrolling', async ({ page }) => {
+    await drawRarely(page);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Opciones del mapa' }).click();
+    const hiddenWidth = await page
+      .locator('#map-options')
+      .evaluate((menu) => menu.scrollWidth - menu.clientWidth);
+    expect(hiddenWidth).toBe(0);
+  });
 
   test('a banner with a problem does not cover the controls', async ({
     page,

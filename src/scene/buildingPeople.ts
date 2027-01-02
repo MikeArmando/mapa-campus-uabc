@@ -13,15 +13,12 @@ const JUMP_FRAMES = [
 ];
 const JUMP_MS = 500;
 const BUBBLE_POSITION = 'bottom-[calc(100%+5px)]';
-const BOX = 'rounded-md border-2 border-outline';
+const BOX_CLASS = 'rounded-md border-2 border-outline';
 /** 36 px tall, with a touch area of 44 px. A pinch on it does not zoom the page. */
-const CARD = `${BOX} min-h-control-sm touch-none after:absolute after:inset-x-0 after:-inset-y-[6px] focus-visible:outline-offset-2`;
-const LIST_ROW =
+const CARD_CLASS = `${BOX_CLASS} min-h-control-sm touch-none after:absolute after:inset-x-0 after:-inset-y-[6px] focus-visible:outline-offset-2`;
+const LIST_ROW_CLASS =
   'min-h-control-md w-full border-0 focus-visible:-outline-offset-2';
 
-function rowClass(isMe: boolean, className: string): string {
-  return `person-row pointer-events-auto relative flex cursor-pointer items-center gap-[6px] py-[2px] pl-[3px] font-heading text-label-md font-semibold whitespace-nowrap text-primary focus-visible:outline-2 focus-visible:outline-focus ${isMe ? 'bg-self-subtle' : 'bg-bubble'} ${className}`;
-}
 /** Above any depth, so that these cards are never covered by a nearer one. */
 const OWN_LAYER = 100_001;
 const EXPANDED_LAYER = 100_002;
@@ -56,6 +53,10 @@ function groupByBuilding(
   }
   for (const group of groups.values()) group.sort(byRelevance);
   return groups;
+}
+
+function rowClass(isMe: boolean, className: string): string {
+  return `pointer-events-auto relative flex cursor-pointer items-center gap-[6px] py-[2px] pl-[3px] font-heading text-label-md font-semibold whitespace-nowrap text-primary focus-visible:outline-2 focus-visible:outline-focus ${isMe ? 'bg-self-subtle' : 'bg-bubble'} ${className}`;
 }
 
 function createName(name: string): HTMLElement {
@@ -134,7 +135,7 @@ export class BuildingPeople {
         el(
           'div',
           {
-            className: `building-people-list pointer-events-auto mb-1 max-h-[190px] touch-pan-y overflow-y-auto bg-bubble ${BOX}`,
+            className: `building-people-list pointer-events-auto mb-1 max-h-[190px] touch-pan-y overflow-y-auto bg-bubble ${BOX_CLASS}`,
           },
           ...people.map((person) => this.createPerson(person, true))
         )
@@ -164,7 +165,7 @@ export class BuildingPeople {
         type: 'button',
         className: rowClass(
           isMe,
-          `${isInList ? LIST_ROW : CARD} ${hasText ? 'pr-[10px]' : 'pr-[3px]'}`
+          `${isInList ? LIST_ROW_CLASS : CARD_CLASS} ${hasText ? 'pr-[10px]' : 'pr-[3px]'}`
         ),
         onclick: () => {
           if (!prefersReducedMotion()) face.animate(JUMP_FRAMES, JUMP_MS);
@@ -186,7 +187,7 @@ export class BuildingPeople {
       {
         type: 'button',
         // The person using the map is always the first one
-        className: rowClass(people[0].isMe, `${CARD} pr-[10px]`),
+        className: rowClass(people[0].isMe, `${CARD_CLASS} pr-[10px]`),
         onclick: () => {
           card.isExpanded = !card.isExpanded;
         },
