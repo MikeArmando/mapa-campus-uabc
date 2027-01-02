@@ -430,6 +430,7 @@ async function bootstrap(): Promise<void> {
   );
   const searchRoot = requireElement<HTMLDivElement>('search-panel-root');
   const settingsRoot = requireElement<HTMLDivElement>('settings-toolbar-root');
+  const topStack = requireElement<HTMLDivElement>('top-stack');
   const toastBox = requireElement<HTMLDivElement>('toast-box');
 
   const panelRoot = requireElement<HTMLElement>('panel');
@@ -467,11 +468,22 @@ async function bootstrap(): Promise<void> {
     '(max-width: 568px), (max-width: 768px) and (min-height: 501px)'
   );
 
+  let messagesBottom = 0;
+  const keepSearchBelowMessages = (): void => {
+    const isSearching = panelRoot.classList.contains('is-searching');
+    const { height, bottom } = topStack.getBoundingClientRect();
+    if (!isSearching) messagesBottom = 0;
+    else if (height) messagesBottom = Math.max(messagesBottom, bottom);
+    panelRoot.style.setProperty('--messages-bottom', `${messagesBottom}px`);
+  };
+  new ResizeObserver(keepSearchBelowMessages).observe(topStack);
+
   const updateSearching = (): void => {
     panelRoot.classList.toggle(
       'is-searching',
       panel.current === 'search' && searchPanel.isListOpen
     );
+    keepSearchBelowMessages();
   };
 
   const getCoveredEdges = (): CoveredEdges => {

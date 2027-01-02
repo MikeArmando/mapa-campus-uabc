@@ -658,14 +658,10 @@ body:has(#panel[data-current='people']) .presence-banner-slot,
   }
 
   .ui-sidebar > .panel.is-searching {
-    height: calc(100% - var(--spacing-6));
+    height: calc(
+      100% - max(var(--spacing-6), var(--messages-bottom) + var(--spacing-2))
+    );
     max-height: none;
-  }
-
-  body:has(.sharing-pill, #toast-box:not(.hidden))
-    .ui-sidebar
-    > .panel.is-searching {
-    height: calc(100% - var(--top-stack-top) - 56px);
   }
 
   .is-searching ~ .bottom-toolbar-slot,

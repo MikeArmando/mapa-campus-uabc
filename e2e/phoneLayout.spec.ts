@@ -111,6 +111,30 @@ test('the message after stopping leaves the search field free', async ({
   );
   expect(messageBottom).toBeGreaterThan(0);
   expect(fieldTop).toBeGreaterThanOrEqual(messageBottom);
+
+  await expect(page.locator('#toast-box')).toBeHidden();
+  expect((await edgesOf(searchField(page))).top).toBe(fieldTop);
+});
+
+test('a message below the sharing banner leaves the search field free', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await drawRarely(page);
+  await page.goto('/');
+  await startSharing(page);
+  let fail = async (): Promise<void> => {};
+  await page.route('**/data/campus.geojson', (route) => {
+    fail = () => route.abort();
+  });
+  const isRequested = page.waitForRequest('**/data/campus.geojson');
+  await page.reload({ waitUntil: 'commit' });
+  await isRequested;
+  await searchField(page).click();
+  await expect(stopButton(page)).toBeVisible();
+  await fail();
+  await expect(page.locator('#toast-box')).toBeVisible();
+  await expectApart(page.locator('#toast-box'), searchField(page));
 });
 
 async function expectOptionsInReach(page: Page): Promise<void> {
