@@ -405,7 +405,13 @@ body.night-ui {
     color: var(--text-primary);
     font-size: var(--text-body-md);
     line-height: var(--text-body-md--line-height);
+    caret-color: var(--text-accent);
     user-select: none;
+  }
+
+  ::selection {
+    background-color: var(--bg-accent-default);
+    color: var(--text-on-accent);
   }
 }
 
@@ -513,18 +519,9 @@ body.is-page-zoomed #building-people-root * {
   z-index: 4;
 }
 
-.custom-scroll::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
-}
-
-.custom-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.custom-scroll::-webkit-scrollbar-thumb {
-  background: rgba(98, 86, 115, 0.32);
-  border-radius: 999px;
+.custom-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 .ui-sidebar {

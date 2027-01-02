@@ -42,7 +42,7 @@ export class SettingsToolbar {
   private readonly menu = el('div', {
     id: 'map-options',
     className:
-      'map-options panel absolute right-0 bottom-[calc(100%+8px)] flex w-[250px] flex-col gap-1 px-4 py-2 font-body text-body-sm text-primary',
+      'map-options custom-scroll panel absolute right-0 bottom-[calc(100%+8px)] flex w-[250px] flex-col gap-1 px-4 py-2 font-body text-body-sm text-primary',
   });
 
   constructor(root: HTMLElement, options: SettingsToolbarOptions) {
