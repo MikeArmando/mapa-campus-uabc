@@ -28,6 +28,7 @@ import {
   type PresenceEntry,
 } from '../src/services/presenceSnapshot';
 import {
+  isSessionOfPage,
   isSiteOrigin,
   readSession,
   signInRoutes,
@@ -118,7 +119,9 @@ app.get('/ws', async (c) => {
     return c.text('Origin not allowed', 403);
   }
   const session = await readSession(c.req.header('Cookie'), c.env);
-  if (!session) return c.text('Unauthorized', 401);
+  if (!session || !isSessionOfPage(session, c.req.query('session'))) {
+    return c.text('Unauthorized', 401);
+  }
 
   // A new request, so that the Durable Object never receives the cookie
   return getHub(c.env).fetch(

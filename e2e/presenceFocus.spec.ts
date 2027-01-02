@@ -44,7 +44,7 @@ test('presence updates keep the keyboard focus', async ({ page, context }) => {
 
 test('a lost connection does not interrupt a note', async ({ page }) => {
   let dropConnection = async (): Promise<void> => {};
-  await page.routeWebSocket('**/ws', (socket) => {
+  await page.routeWebSocket('**/ws?*', (socket) => {
     socket.connectToServer();
     dropConnection = () => socket.close({ code: 1011 });
   });

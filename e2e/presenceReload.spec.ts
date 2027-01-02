@@ -94,7 +94,7 @@ test('a person can stop sharing before the connection returns', async ({
   page,
 }) => {
   let isServerDown = true;
-  await page.routeWebSocket('**/ws', (socket) => {
+  await page.routeWebSocket('**/ws?*', (socket) => {
     if (isServerDown) void socket.close({ code: 1011 });
     else socket.connectToServer();
   });
@@ -185,7 +185,7 @@ test('a note deleted by reports does not come back after a reload', async ({
   page,
 }) => {
   let deleteNote = (): void => {};
-  await page.routeWebSocket('**/ws', (socket) => {
+  await page.routeWebSocket('**/ws?*', (socket) => {
     socket.connectToServer();
     deleteNote = () => socket.send(JSON.stringify({ t: 'note-removed' }));
   });

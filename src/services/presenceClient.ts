@@ -44,9 +44,9 @@ export interface PresenceClientOptions {
   onSharingChange?: (sharing: boolean) => void;
 }
 
-function buildWsUrl(): string {
+function buildWsUrl(sessionExpiresAt: number): string {
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${protocol}//${window.location.host}/ws`;
+  return `${protocol}//${window.location.host}/ws?session=${sessionExpiresAt}`;
 }
 
 export class PresenceClient {
@@ -66,6 +66,8 @@ export class PresenceClient {
   private shouldStayConnected = false;
   private reconnectAttempt = 0;
   private reconnectTimer: number | null = null;
+  /** Identifies the session that the page shows. */
+  private sessionExpiresAt = 0;
   private disposed = false;
 
   private readonly handleUnload = (): void => {
@@ -102,10 +104,14 @@ export class PresenceClient {
     return this.status;
   }
 
-  /** Requires a session, because its cookie identifies the person. */
-  connect(): void {
+  /**
+   * Requires a session, because its cookie identifies the person. The server
+   * rejects the connection if the cookie belongs to another one.
+   */
+  connect(sessionExpiresAt: number): void {
     if (this.disposed) return;
 
+    this.sessionExpiresAt = sessionExpiresAt;
     this.shouldStayConnected = true;
     this.clearReconnectTimer();
 
@@ -120,7 +126,7 @@ export class PresenceClient {
     }
 
     this.setStatus('connecting');
-    const ws = new WebSocket(buildWsUrl());
+    const ws = new WebSocket(buildWsUrl(sessionExpiresAt));
     this.ws = ws;
 
     ws.addEventListener('open', () => {
@@ -451,7 +457,7 @@ export class PresenceClient {
     this.reconnectAttempt++;
     this.reconnectTimer = window.setTimeout(() => {
       if (this.shouldStayConnected && !this.disposed) {
-        this.connect();
+        this.connect(this.sessionExpiresAt);
       }
     }, delayMs);
   }

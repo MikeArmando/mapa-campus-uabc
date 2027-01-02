@@ -89,7 +89,7 @@ test('a person whose session expired is asked to sign in when sharing', async ({
     route.fulfill({ json: { name: 'Ana', expiresAt } })
   );
   // The Durable Object can keep the connection open after the session expires
-  await page.routeWebSocket('**/ws', () => {});
+  await page.routeWebSocket('**/ws?*', () => {});
   await page.goto('/');
   await openPresence(page);
   await page.getByRole('button', { name: 'Compartir mi ubicación' }).click();
@@ -109,7 +109,7 @@ test('a person whose session the server no longer accepts is asked to sign in', 
   page,
 }) => {
   let dropConnection = async (): Promise<void> => {};
-  await page.routeWebSocket('**/ws', (socket) => {
+  await page.routeWebSocket('**/ws?*', (socket) => {
     socket.connectToServer();
     dropConnection = () => socket.close({ code: 1011 });
   });
@@ -132,7 +132,7 @@ test('the header counts people only while the person is connected', async ({
 }) => {
   let dropConnection = async (): Promise<void> => {};
   let isServerDown = false;
-  await page.routeWebSocket('**/ws', (socket) => {
+  await page.routeWebSocket('**/ws?*', (socket) => {
     if (isServerDown) return;
     socket.connectToServer();
     dropConnection = () => socket.close({ code: 1011 });

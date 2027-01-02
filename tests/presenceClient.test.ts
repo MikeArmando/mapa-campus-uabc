@@ -7,6 +7,7 @@ import {
 import type { PresenceSnapshot } from '../src/types/campus';
 
 const START = 1_800_000_000_000;
+const SESSION_ENDS_AT = START + 3_600_000;
 const LIBRARY = { latitude: 31.864812345, longitude: -116.667212345 };
 /** Longer than any wait between two connection attempts. */
 const RECONNECT_WAIT_MS = 60_000;
@@ -118,7 +119,7 @@ beforeEach(() => {
       statusDetail = detail;
     },
   });
-  client.connect();
+  client.connect(SESSION_ENDS_AT);
   socket.open();
 });
 
@@ -127,9 +128,15 @@ afterEach(() => {
   mock.timers.reset();
 });
 
-test('the connection carries no account data that the page could read', () => {
-  assert.equal(socket.url, 'wss://mapa.example.com/ws');
-  assert.equal(socket.protocols, undefined);
+test('every connection says only which session the page shows', () => {
+  const lost = socket;
+  lost.drop(1006);
+  mock.timers.tick(RECONNECT_WAIT_MS);
+  assert.notEqual(socket, lost);
+  for (const { url, protocols } of [lost, socket]) {
+    assert.equal(url, `wss://mapa.example.com/ws?session=${SESSION_ENDS_AT}`);
+    assert.equal(protocols, undefined);
+  }
 });
 
 test('nothing is located or sent until the person shares', () => {

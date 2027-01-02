@@ -91,6 +91,17 @@ export function readSession(
   );
 }
 
+/**
+ * The page says which session it shows. Another tab can change the cookie, and
+ * the new account has not accepted what this page would share.
+ */
+export function isSessionOfPage(
+  { expiresAt }: Session,
+  shownExpiresAt: string | null | undefined
+): boolean {
+  return shownExpiresAt === String(expiresAt);
+}
+
 function returnToMap(c: SignInContext, result: SignInResult): Response {
   return c.redirect(`/?sign-in=${result}`);
 }
