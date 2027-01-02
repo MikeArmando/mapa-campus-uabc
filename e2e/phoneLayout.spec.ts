@@ -14,7 +14,7 @@ import {
   waitForStillView,
   type Edges,
 } from './panel';
-import { drawRarely, startSharing } from './sharing';
+import { drawRarely, startSharing, stopButton } from './sharing';
 
 const LIBRARY = { latitude: 31.86481, longitude: -116.66721, accuracy: 8 };
 const PHONE = { width: 390, height: 844 };
@@ -129,6 +129,20 @@ for (const [name, viewport] of Object.entries({
           menu.scrollHeight - menu.clientHeight,
         ]);
       expect(hidden).toEqual([0, 0]);
+    });
+
+    test('the sharing banner leaves the loading error free', async ({
+      page,
+    }) => {
+      await drawRarely(page);
+      await page.goto('/');
+      await startSharing(page);
+      await page.route('**/data/campus.geojson', (route) => route.abort());
+      await page.reload();
+      const error = page.getByText('No se pudieron cargar los edificios.');
+      await expect(error).toBeVisible();
+      await expect(stopButton(page)).toBeVisible();
+      await expectApart(error, page.locator('#presence-banner-root'));
     });
   });
 }

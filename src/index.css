@@ -581,6 +581,17 @@ body.is-page-zoomed #building-people-root * {
   pointer-events: none;
 }
 
+.map-loading {
+  position: fixed;
+  inset: 0;
+  left: calc(var(--panel-width) + 2 * var(--spacing-4));
+  display: grid;
+  place-items: center;
+  padding-inline: var(--spacing-4);
+  text-align: center;
+  pointer-events: none;
+}
+
 .presence-banner-slot {
   max-width: 100%;
 }
@@ -681,6 +692,12 @@ body:has(#panel[data-current='people']) .presence-banner-slot,
   .osm-attribution {
     inset: var(--spacing-2) auto auto var(--spacing-2);
     max-width: calc(100vw - 2 * var(--spacing-2));
+  }
+
+  .map-loading {
+    top: calc(var(--top-stack-top) + 48px);
+    left: 0;
+    bottom: 62%;
   }
 
   .top-stack {
