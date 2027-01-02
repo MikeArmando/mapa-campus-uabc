@@ -68,7 +68,7 @@ test('nobody stays on the map while the connection is lost', async ({
   await drawRarely(page);
   let dropConnection = async (): Promise<void> => {};
   let isServerDown = false;
-  await page.routeWebSocket('**/ws', (socket) => {
+  await page.routeWebSocket('**/ws?*', (socket) => {
     if (isServerDown) return;
     socket.connectToServer();
     dropConnection = () => socket.close({ code: 1011 });

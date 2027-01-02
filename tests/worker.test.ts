@@ -9,7 +9,12 @@ import {
   TEST_CLIENT_SECRET,
   createFakeGoogle,
 } from './fakeGoogle';
-import { cookiesOf, signInWithGoogle, type SignInOptions } from './signInFlow';
+import {
+  cookiesOf,
+  presencePath,
+  signInWithGoogle,
+  type SignInOptions,
+} from './signInFlow';
 
 const ORIGIN = 'https://mapa.example.com';
 const HOUR_MS = 3_600_000;
@@ -33,13 +38,20 @@ function signIn(options?: SignInOptions): Promise<Response> {
   return signInWithGoogle(send, options);
 }
 
-function connect(
+interface ConnectOptions extends Partial<Env> {
+  origin?: string;
+  /** By default, the one of a page that shows the session of the cookie. */
+  path?: string;
+}
+
+async function connect(
   cookie: string,
-  { origin = ORIGIN, ...overrides }: Partial<Env> & { origin?: string } = {}
+  { origin = ORIGIN, path, ...overrides }: ConnectOptions = {}
 ): Promise<Response> {
   const headers = new Headers({ Upgrade: 'websocket', Cookie: cookie });
   if (origin) headers.set('Origin', origin);
-  return send('/ws', { headers }, overrides);
+  path ??= await presencePath(send, cookie);
+  return send(path, { headers }, overrides);
 }
 
 before(async () => {
@@ -251,6 +263,21 @@ test('connections without a valid session are rejected', async () => {
   );
   assert.equal(forwarded.length, 0);
   assert.equal((await connect(cookie)).status, 200);
+});
+
+test('a page that shows another session cannot connect', async () => {
+  mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const ana = cookiesOf(await signIn());
+  const path = await presencePath(send, ana);
+  mock.timers.tick(1000);
+  const eva = cookiesOf(await signIn({ email: 'eva@uabc.edu.mx' }));
+  const anaAgain = cookiesOf(await signIn());
+  for (const cookie of [eva, anaAgain]) {
+    assert.equal((await connect(cookie, { path })).status, 401);
+    assert.equal((await connect(cookie, { path: '/ws' })).status, 401);
+  }
+  assert.equal(forwarded.length, 0);
+  assert.equal((await connect(ana, { path })).status, 200);
 });
 
 test('a session ends after one hour', async () => {

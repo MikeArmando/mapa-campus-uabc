@@ -80,7 +80,7 @@ test('a person whose browser has no location is told so without a connection', a
   await page.addInitScript(() => {
     Reflect.deleteProperty(Navigator.prototype, 'geolocation');
   });
-  await page.routeWebSocket('**/ws', (socket) => socket.close());
+  await page.routeWebSocket('**/ws?*', (socket) => socket.close());
   await page.goto('/');
   await startSharing(page);
   const panel = page.locator('#presence-panel-root');
@@ -131,7 +131,7 @@ test('the banner says that it is connecting while the server does not answer', a
   await expect(page.locator('#presence-panel-root')).toContainText('±8 m');
   let isServerSlow = true;
   let connect = (): void => {};
-  await page.routeWebSocket('**/ws', async (socket) => {
+  await page.routeWebSocket('**/ws?*', async (socket) => {
     if (isServerSlow) {
       await new Promise<void>((resolve) => {
         connect = resolve;

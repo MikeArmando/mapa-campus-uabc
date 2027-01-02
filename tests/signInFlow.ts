@@ -1,3 +1,4 @@
+import type { AuthSession } from '../src/types/campus';
 import { createCode } from './fakeGoogle';
 
 type Send = (path: string, init?: RequestInit) => Promise<Response>;
@@ -45,4 +46,14 @@ export async function signInWithGoogle(
     redirect: 'manual',
     headers: { Cookie: editCookies(cookiesOf(login)) },
   });
+}
+
+/** The address that a page opens to connect with the session that it shows. */
+export async function presencePath(
+  send: Send,
+  cookie: string
+): Promise<string> {
+  const response = await send('/auth/session', { headers: { Cookie: cookie } });
+  const session = (await response.json()) as AuthSession | null;
+  return `/ws?session=${session?.expiresAt}`;
 }

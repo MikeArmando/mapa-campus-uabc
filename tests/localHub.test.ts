@@ -15,7 +15,12 @@ import {
   TEST_CLIENT_SECRET,
   createFakeGoogle,
 } from './fakeGoogle';
-import { cookiesOf, signInWithGoogle, type SignInOptions } from './signInFlow';
+import {
+  cookiesOf,
+  presencePath,
+  signInWithGoogle,
+  type SignInOptions,
+} from './signInFlow';
 import { isOnRoad, trafficRoads } from './trafficRoads';
 
 const LIBRARY = { lat: 31.86481, lng: -116.66721 };
@@ -95,19 +100,28 @@ class Person {
   }
 }
 
-function openSocket(host: string, cookie: string, origin = ORIGIN): WebSocket {
-  return new WebSocket(`ws://${host}/ws`, { origin, headers: { cookie } });
+function openSocket(
+  host: string,
+  path: string,
+  cookie: string,
+  origin = ORIGIN
+): WebSocket {
+  return new WebSocket(`ws://${host}${path}`, { origin, headers: { cookie } });
+}
+
+function sendTo(host: string) {
+  return (path: string, init?: RequestInit): Promise<Response> =>
+    fetch(`http://${host}${path}`, init);
 }
 
 function signIn(host: string, options: SignInOptions): Promise<Response> {
-  return signInWithGoogle(
-    (path, init) => fetch(`http://${host}${path}`, init),
-    options
-  );
+  return signInWithGoogle(sendTo(host), options);
 }
 
 async function connect(host: string, email: string): Promise<Person> {
-  const socket = openSocket(host, cookiesOf(await signIn(host, { email })));
+  const cookie = cookiesOf(await signIn(host, { email }));
+  const path = await presencePath(sendTo(host), cookie);
+  const socket = openSocket(host, path, cookie);
   const person = new Person(socket);
   await once(socket, 'open');
   return person;
@@ -155,11 +169,13 @@ describe('local presence hub', { concurrency: 4 }, () => {
 
   test('an expired session is closed', async (t) => {
     const host = await startHub(t);
-    const cookie = await createSessionCookie(
+    const setCookie = await createSessionCookie(
       { userId: 'id-ana', name: 'Ana', expiresAt: Date.now() + 2000 },
       SESSION_SECRET
     );
-    const socket = openSocket(host, cookie.split(';')[0]);
+    const cookie = setCookie.split(';')[0];
+    const path = await presencePath(sendTo(host), cookie);
+    const socket = openSocket(host, path, cookie);
     assert.equal((await once(socket, 'close'))[0], 4003);
   });
 
@@ -345,6 +361,16 @@ describe('local presence hub', { concurrency: 4 }, () => {
     assert.equal((await once(again.socket, 'close'))[0], 4008);
   });
 
+  test('a page that shows another session cannot connect', async (t) => {
+    const host = await startHub(t);
+    const ana = cookiesOf(await signIn(host, { email: 'ana@uabc.edu.mx' }));
+    const path = await presencePath(sendTo(host), ana);
+    const eva = cookiesOf(await signIn(host, { email: 'eva@uabc.edu.mx' }));
+    const [error] = await once(openSocket(host, path, eva), 'error');
+    assert.match(error.message, /401/);
+    await once(openSocket(host, path, ana), 'open');
+  });
+
   test('only verified UABC accounts can connect', async (t) => {
     const host = await startHub(t);
     const personal = await signIn(host, { email: 'ana@gmail.com' });
@@ -352,12 +378,14 @@ describe('local presence hub', { concurrency: 4 }, () => {
     assert.equal(cookiesOf(personal), '');
 
     const valid = cookiesOf(await signIn(host, { email: 'ana@uabc.edu.mx' }));
+    const path = await presencePath(sendTo(host), valid);
     for (const [cookie, origin, status] of [
       ['', ORIGIN, /401/],
       [valid.replace('id-ana', 'id-eva'), ORIGIN, /401/],
       [valid, 'https://evil.example.com', /403/],
     ] as const) {
-      const [error] = await once(openSocket(host, cookie, origin), 'error');
+      const socket = openSocket(host, path, cookie, origin);
+      const [error] = await once(socket, 'error');
       assert.match(error.message, status);
     }
     await connect(host, 'ana@uabc.edu.mx');

@@ -38,6 +38,7 @@ import {
   type PresenceEntry,
 } from '../src/services/presenceSnapshot';
 import {
+  isSessionOfPage,
   isSiteOrigin,
   readSession,
   signInRoutes,
@@ -470,7 +471,10 @@ async function handleUpgrade(
   socket.on('error', destroySocket);
   const session = await readSession(req.headers.cookie, SIGN_IN_CONFIG);
   if (socket.destroyed) return;
-  if (!session) {
+  if (
+    !session ||
+    !isSessionOfPage(session, parsedUrl.searchParams.get('session'))
+  ) {
     socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
     socket.destroy();
     return;

@@ -3,6 +3,8 @@ import '@fontsource-variable/figtree';
 import './index.css';
 import { CampusScene, type CoveredEdges } from './scene/CampusScene';
 import {
+  fetchSession,
+  forgetOtherSession,
   forgetSession,
   getSession,
   loadSession,
@@ -18,6 +20,7 @@ import {
   type SharingState,
 } from './services/reloadState';
 import type {
+  AuthSession,
   BuildingProperties,
   CampusGeoJSON,
   SceneSettings,
@@ -287,12 +290,15 @@ function setupPresence(
 
   /** A rejected connection looks like a lost one, so the server is asked. */
   const checkSession = async (): Promise<void> => {
+    const shown = getSession();
+    let stored: AuthSession | null = null;
     try {
-      if (getSession()) await loadSession();
+      if (shown) stored = await fetchSession();
     } catch {
       return; // Without a network, the client keeps trying to connect
     }
-    if (!getSession()) expireSession();
+    if (!shown || !stored) expireSession();
+    else forgetOtherSession(stored);
   };
 
   const presenceClient = new PresenceClient({
@@ -351,12 +357,13 @@ function setupPresence(
     },
     onShowPrivacyNotice: () => showStep('privacy'),
     onStartSharing: () => {
-      if (!getSession()) {
+      const session = getSession();
+      if (!session) {
         expireSession();
         return;
       }
       if (presenceClient.getStatus() === 'disconnected') {
-        presenceClient.connect();
+        presenceClient.connect(session.expiresAt);
       }
       presenceClient.startSharing(isLocating());
     },
@@ -377,7 +384,7 @@ function setupPresence(
       presenceClient.disconnect();
       return;
     }
-    presenceClient.connect();
+    presenceClient.connect(session.expiresAt);
     const saved = pendingSharing;
     pendingSharing = null;
     if (saved?.sessionExpiresAt !== session.expiresAt) return;
