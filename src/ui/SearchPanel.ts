@@ -134,7 +134,7 @@ export class SearchPanel {
   private readonly inputEl = el('input', {
     type: 'search',
     className:
-      'text-field h-12 w-full appearance-none pr-control-md pl-control-md placeholder-shown:pr-3 text-ellipsis [&::-webkit-search-cancel-button]:hidden',
+      'text-field h-12 w-full appearance-none pr-control-md pl-[46px] placeholder-shown:pr-3 text-ellipsis in-[.is-searching]:pl-[54px] [&::-webkit-search-cancel-button]:hidden',
     placeholder: 'Edificio, facultad o servicio',
     autocomplete: 'off',
     enterKeyHint: 'search',
@@ -149,7 +149,7 @@ export class SearchPanel {
     'span',
     {
       className:
-        'pointer-events-none absolute inset-y-0 left-3 grid place-items-center [&>svg]:size-icon-md',
+        'pointer-events-none absolute inset-y-0 left-[14px] grid place-items-center [&>svg]:size-icon-md',
     },
     createIcon('search')
   );
@@ -157,7 +157,7 @@ export class SearchPanel {
     'button',
     {
       type: 'button',
-      className: `hidden left-0 ${FIELD_BUTTON_CLASS}`,
+      className: `hidden left-[2px] ${FIELD_BUTTON_CLASS}`,
       title: 'Volver al mapa',
       onclick: () => this.options.onBack(),
     },
@@ -167,7 +167,7 @@ export class SearchPanel {
     'button',
     {
       type: 'button',
-      className: `hidden right-0 ${FIELD_BUTTON_CLASS}`,
+      className: `hidden right-[2px] ${FIELD_BUTTON_CLASS}`,
       title: 'Borrar búsqueda',
       onclick: () => {
         this.inputEl.value = '';

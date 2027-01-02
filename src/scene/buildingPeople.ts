@@ -135,7 +135,7 @@ export class BuildingPeople {
         el(
           'div',
           {
-            className: `building-people-list pointer-events-auto mb-1 max-h-[190px] touch-pan-y overflow-y-auto bg-bubble ${BOX_CLASS}`,
+            className: `building-people-list custom-scroll pointer-events-auto mb-1 max-h-[190px] touch-pan-y overflow-y-auto bg-bubble ${BOX_CLASS}`,
           },
           ...people.map((person) => this.createPerson(person, true))
         )

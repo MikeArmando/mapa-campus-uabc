@@ -1,14 +1,6 @@
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/figtree';
-import '@fontsource/fredoka/500.css';
-import '@fontsource/fredoka/600.css';
-import '@fontsource/fredoka/700.css';
-import '@fontsource/nunito/500.css';
-import '@fontsource/nunito/600.css';
-import '@fontsource/nunito/700.css';
-import '@fontsource/nunito/800.css';
 import './index.css';
-import './style.css';
 import { CampusScene, type CoveredEdges } from './scene/CampusScene';
 import {
   forgetSession,
@@ -461,7 +453,7 @@ async function bootstrap(): Promise<void> {
   let selected: BuildingProperties | null = null;
   let cameFromResults = false;
 
-  /** The same limits that `style.css` uses to put the panel at the bottom. */
+  /** The same limits that `index.css` uses to put the panel at the bottom. */
   const phoneLayout = window.matchMedia(
     '(max-width: 568px), (max-width: 768px) and (min-height: 501px)'
   );
